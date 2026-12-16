@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cleanbird for X
 // @namespace    https://github.com/buttocks/cleanbird-for-x/greasy-fork
-// @version      1.6.1-test6
+// @version      1.6.1-test7
 // @description  Configurable X cleanup with expanded timeline, navigation, engagement, and UI controls.
 // @license      MIT
 // @homepageURL  https://github.com/buttocks/cleanbird-for-x
@@ -1433,7 +1433,7 @@
       panel.innerHTML = `
         <section class="cleanbird-card" role="dialog" aria-modal="true" aria-label="Cleanbird settings">
           <header class="cleanbird-head">
-            <div><h2>Cleanbird settings</h2><p>Choose what X gets to show you. <strong>v1.6.1 test 6</strong></p></div>
+            <div><h2>Cleanbird settings</h2><p>Choose what X gets to show you. <strong>v1.6.1 test 7</strong></p></div>
             <div class="cleanbird-actions">
               <button type="button" data-action="reset">Reset</button>
               <button type="button" data-action="close">Done</button>
@@ -2859,6 +2859,80 @@
     }
   }
 
+  function floatingLauncherKind(node) {
+    const identity = [node.id, node.getAttribute('data-testid'), node.getAttribute('aria-label'), node.getAttribute('title'), node.getAttribute('href')].filter(Boolean).join(' ').toLowerCase();
+    if (/translat/.test(identity)) return '';
+    if (/grok/.test(identity)) return 'grok';
+    if (/\b(?:chat|messages?|messaging|direct messages?)\b|dmdrawer|chatdrawer|messagedrawer/.test(identity)) return 'chat';
+    return '';
+  }
+
+  function floatingLauncherShells() {
+    const found = [];
+    const main = document.querySelector('main, [role="main"]');
+    // Inspect only small viewport-fixed launchers, outside posts and our UI.
+    const seen = new Set();
+    const roots = new Set();
+    for (const control of document.querySelectorAll('button, [role="button"], [aria-label], [data-testid], a[href]')) {
+      if (control.closest(OWN_UI) || control.closest(TWEET) || main?.contains(control)) continue;
+      for (let n = control, depth = 0; n && n !== document.body && depth < 9; n = n.parentElement, depth++) roots.add(n);
+    }
+    for (const node of roots) {
+      if (node.closest(OWN_UI) || node.closest(TWEET) || main?.contains(node)) continue;
+      const css = getComputedStyle(node);
+      if (css.position !== 'fixed') continue;
+      const rect = node.getBoundingClientRect();
+      if (rect.width < 30 || rect.width > 220 || rect.height < 30 || rect.height > 240 ||
+          rect.right < innerWidth - 110 || rect.bottom < innerHeight - 230) continue;
+      for (const el of [node, ...node.querySelectorAll('button, [role="button"], a, [aria-label], [title], [data-testid]')]) {
+        if (seen.has(el) || el.closest(OWN_UI) || el.closest(TWEET)) continue;
+        seen.add(el);
+        const box = el.getBoundingClientRect();
+        const st = getComputedStyle(el);
+        if (box.width < 30 || box.width > 90 || box.height < 30 || box.height > 90 ||
+            Math.abs(box.width - box.height) > 10 || box.right < innerWidth - 100 || box.bottom < innerHeight - 210) continue;
+        const radius = parseFloat(st.borderTopLeftRadius) || 0;
+        if (radius < box.width * .35 && !st.borderTopLeftRadius.includes('%')) continue;
+        const descendants = [el, ...el.querySelectorAll('[aria-label], [title], [data-testid], a[href]')];
+        const kinds = [...new Set(descendants.map(floatingLauncherKind).filter(Boolean))];
+        const ownKind = floatingLauncherKind(el);
+        const kind = ownKind || (kinds.length === 1 ? kinds[0] : '');
+        const visibleGlyph = [...el.querySelectorAll('svg, img, canvas')].some(glyph => {
+          const g = getComputedStyle(glyph), r = glyph.getBoundingClientRect();
+          return g.display !== 'none' && g.visibility !== 'hidden' && Number(g.opacity) !== 0 && r.width > 2 && r.height > 2;
+        });
+        const text = (el.innerText || '').trim();
+        found.push({ node: el, kind, blank: !text && !visibleGlyph, x: Math.round(box.left), y: Math.round(box.top), w: Math.round(box.width), h: Math.round(box.height) });
+      }
+    }
+    return found.filter(a => !found.some(b => a !== b && b.node.contains(a.node) && Math.abs(a.w-b.w)<8 && Math.abs(a.h-b.h)<8));
+  }
+
+  function updateFloatingLauncherShells(active) {
+    for (const old of document.querySelectorAll('[data-cleanbird-launcher-kind]')) {
+      const kind = old.dataset.cleanbirdLauncherKind;
+      if ((kind === 'grok' && settings.hideGrok) || (kind === 'chat' && settings.hideChat)) {
+        if (floatingLauncherKind(old) === kind || [...old.querySelectorAll('[aria-label],[title],[data-testid],a[href]')].some(n => floatingLauncherKind(n) === kind)) {
+          active.add(old); hideElement(old); continue;
+        }
+      }
+      delete old.dataset.cleanbirdLauncherKind;
+    }
+    for (const item of floatingLauncherShells()) {
+      // Do not infer identity from a blank circle alone. A matching label,
+      // or a known descendant already suppressed by a cleanup rule, is required.
+      const suppressed = [...active].filter(n => item.node.contains(n));
+      const kind = item.kind || (suppressed.length ? floatingLauncherKind(suppressed[0]) : '');
+      if ((kind === 'grok' && settings.hideGrok) || (kind === 'chat' && settings.hideChat)) {
+        active.add(item.node);
+        item.node.dataset.cleanbirdFloatingClutter = 'true';
+        item.node.dataset.cleanbirdLauncherKind = kind;
+        recordBlockedElement('clutter', item.node, kind + '-launcher');
+        hideElement(item.node);
+      }
+    }
+  }
+
   function updateFloatingClutter() {
     const active = new Set();
     const candidates = document.querySelectorAll('[data-testid*="grok" i], [data-testid="DMDrawer" i], [data-testid*="chat-drawer" i], [aria-label*="grok" i], [aria-label="chat" i], header a[href], [role="menu"] a[href]');
@@ -2890,6 +2964,7 @@
       recordBlockedElement('clutter', target, isGrok ? 'grok-control' : 'chat-control');
       hideElement(target);
     }
+    updateFloatingLauncherShells(active);
     for (const old of document.querySelectorAll('[data-cleanbird-floating-clutter="true"]')) {
       if (!active.has(old)) delete old.dataset.cleanbirdFloatingClutter;
     }
@@ -3557,7 +3632,8 @@
           containsMain: !!main && child.contains(main), hasHome: !!child.querySelector('a[href="/home"]'),
           hasNews: /today.s news|what.s happening|subscribe to premium/.test(normalizedText(child)) })) });
     }
-    const data = { version: '1.6.1-test6', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
+    const data = { version: '1.6.1-test7', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
+      floatingLaunchers: floatingLauncherShells().map(({node, ...item}) => ({...item, tag: node.tagName, role: node.getAttribute('role'), label: node.getAttribute('aria-label'), title: node.getAttribute('title'), testId: node.getAttribute('data-testid')})),
       hideRightSidebar: settings.hideRightSidebar, viewportShell: document.querySelector('[data-cleanbird-viewport-shell]') ? describe(document.querySelector('[data-cleanbird-viewport-shell]')) : null,
       layoutReady: root.hasAttribute('data-cleanbird-layout-ready'), gridPaths,
       discovery: columnDiscovery.method,
