@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cleanbird for X
 // @namespace    https://github.com/buttocks/cleanbird-for-x/greasy-fork
-// @version      1.6.1-test4
+// @version      1.6.1-test5
 // @description  Configurable X cleanup with expanded timeline, navigation, engagement, and UI controls.
 // @license      MIT
 // @homepageURL  https://github.com/buttocks/cleanbird-for-x
@@ -1315,6 +1315,14 @@
         box-sizing: border-box !important;
       }
 
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-viewport-shell="true"] {
+        width: calc(100% - var(--cleanbird-viewport-gutter, 0px)) !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        flex: 0 1 auto !important;
+        margin-inline: auto !important;
+        box-sizing: border-box !important;
+      }
       html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-grid="outer"] {
         display: grid !important;
         grid-template-columns: var(--cleanbird-left-width) minmax(0, 1fr) !important;
@@ -1404,7 +1412,7 @@
       panel.innerHTML = `
         <section class="cleanbird-card" role="dialog" aria-modal="true" aria-label="Cleanbird settings">
           <header class="cleanbird-head">
-            <div><h2>Cleanbird settings</h2><p>Choose what X gets to show you. <strong>v1.6.1 test 4</strong></p></div>
+            <div><h2>Cleanbird settings</h2><p>Choose what X gets to show you. <strong>v1.6.1 test 5</strong></p></div>
             <div class="cleanbird-actions">
               <button type="button" data-action="reset">Reset</button>
               <button type="button" data-action="close">Done</button>
@@ -2019,6 +2027,30 @@
       }
     }
 
+    // The new semantic sidebar is an ASIDE outside MAIN. Hide only its
+    // specific subscription card, never the whole sidebar or the news list.
+    const sidebar = getSidebarColumn();
+    if (settings.hidePremium && sidebar) {
+      const labels = [...sidebar.querySelectorAll('h1,h2,h3,h4,[role="heading"],span,strong,div')]
+        .filter(el => normalizedText(el) === 'subscribe to premium' &&
+          ![...el.children].some(child => normalizedText(child) === 'subscribe to premium'));
+      for (const label of labels) {
+        for (let n = label.parentElement, depth = 0; n && n !== sidebar && depth < 8; n = n.parentElement, depth++) {
+          const txt = normalizedText(n);
+          if (/today.s news|what.s happening/.test(txt) || n.querySelector('article,[role="article"]')) break;
+          const subscribe = [...n.querySelectorAll('a,button,[role="button"],[role="link"]')]
+            .some(el => /^(subscribe|subscribe now)$/i.test(normalizedText(el)));
+          if (subscribe && txt.includes('subscribe to premium')) {
+            n.dataset.cleanbirdPremiumNag = 'true';
+            activeNags.add(n);
+            recordBlockedElement('clutter', n, 'premium-sidebar-card');
+            hideElement(n);
+            break;
+          }
+        }
+      }
+    }
+
     for (const oldNag of document.querySelectorAll('[data-cleanbird-premium-nag="true"]')) {
       if (activeNags.has(oldNag)) continue;
       showElement(oldNag);
@@ -2416,9 +2448,11 @@
     // Hide specific nav/menu items by stable labels when hrefs are unavailable.
     const labelSettings = [
       ['hideListsNav', ['lists']], ['hideHistoryNav', ['history']], ['hideCreatorStudioNav', ['creator studio']],
-      ['hideAdsNav', ['ads']], ['hideSpacesNav', ['create your space']], ['hideSubscriptions', ['subscriptions']]
+      ['hideAdsNav', ['ads']], ['hideSpacesNav', ['create your space']], ['hideSubscriptions', ['subscriptions']],
+      ['hidePremium', ['premium', 'premium business']], ['hideGrok', ['grok']], ['hideChat', ['chat', 'messages']],
+      ['hideJobs', ['jobs']], ['hideCommunities', ['communities']], ['hideExploreNav', ['explore']]
     ];
-    for (const root of document.querySelectorAll('header[role="banner"], [role="menu"]')) {
+    for (const root of new Set([getNavigationRoot(), ...document.querySelectorAll('[role="menu"]')].filter(Boolean))) {
       for (const item of root.querySelectorAll('a, [role="menuitem"], [role="link"]')) {
         const text = normalizedText(item);
         if (item.dataset.cleanbirdImportedMenu === 'true') { showElement(item); delete item.dataset.cleanbirdImportedMenu; }
@@ -2465,8 +2499,22 @@
     for (const span of active) if (!span.hasAttribute('data-cleanbird-count-hidden')) span.setAttribute('data-cleanbird-count-hidden', 'true');
   }
 
+  function getNavigationRoot() {
+    const native = document.querySelector('header[role="banner"]');
+    if (native && !getPrimaryColumn()?.contains(native)) return native;
+    const marked = document.querySelector('[data-cleanbird-grid-slot="nav"]');
+    if (marked) return marked;
+    const grid = columnDiscovery.grid;
+    for (let p = grid?.parentElement; p && p !== document.body; p = p.parentElement) {
+      const nav = [...p.children].find(n => !n.contains(grid) &&
+        n.querySelector('a[href="/home"]') && n.querySelector('a[href="/notifications"], a[href="/explore"]'));
+      if (nav) return nav;
+    }
+    return null;
+  }
+
   function updateNavigation() {
-    const header = document.querySelector('header[role="banner"]');
+    const header = getNavigationRoot();
     if (!header) return;
     for (const [key, paths] of Object.entries(NAV_RULES)) {
       for (const path of paths) {
@@ -2995,6 +3043,7 @@
     root.toggleAttribute('data-cleanbird-layout-ready', ready);
     root.toggleAttribute('data-cleanbird-semantic-grid', ready && semantic);
     const markGrid = new Map(), markSlot = new Map(), markShell = new Set();
+    let viewportShell = null;
     if (ready && semantic) {
       const grid = columnDiscovery.grid;
       markGrid.set(grid, 'inner'); markSlot.set(columnDiscovery.feedSlot, 'feed'); markSlot.set(sidebar, 'side');
@@ -3011,7 +3060,15 @@
           n.querySelector('a[href="/home"]') && n.querySelector('a[href="/notifications"], a[href="/explore"]'));
         if (nav) {
           const other = [...p.children].filter(n => n !== content && n !== nav && getComputedStyle(n).display !== 'none' && n.getBoundingClientRect().width > 40 && n.getBoundingClientRect().height > 40);
-          if (!other.length) { markGrid.set(p, 'outer'); markSlot.set(nav, 'nav'); markSlot.set(content, 'content'); }
+          if (!other.length) {
+            markGrid.set(p, 'outer'); markSlot.set(nav, 'nav'); markSlot.set(content, 'content');
+            // The outer grid is itself inside a fixed-width shell (1280px on current X).
+            // Follow the single app ancestry beyond that grid, without touching BODY.
+            for (let shell = p.parentElement; shell && shell !== document.body && shell !== root; shell = shell.parentElement) {
+              markShell.add(shell);
+              viewportShell = shell;
+            }
+          }
           break;
         }
       }
@@ -3020,6 +3077,8 @@
       for (const n of document.querySelectorAll('[' + attr + ']')) if (!marks.has(n)) n.removeAttribute(attr);
       for (const [n, val] of marks) if (n && n.getAttribute(attr) !== val) n.setAttribute(attr, val);
     }
+    for (const n of document.querySelectorAll('[data-cleanbird-viewport-shell]')) if (n !== viewportShell) n.removeAttribute('data-cleanbird-viewport-shell');
+    if (viewportShell && !viewportShell.hasAttribute('data-cleanbird-viewport-shell')) viewportShell.setAttribute('data-cleanbird-viewport-shell', 'true');
     for (const n of document.querySelectorAll('[data-cleanbird-semantic-main]')) if (!ready || !semantic || n !== main) n.removeAttribute('data-cleanbird-semantic-main');
     if (!primary || !main) return;
 
@@ -3073,7 +3132,7 @@
       return;
     }
 
-    const viewport = window.innerWidth;
+    const viewport = Math.min(window.innerWidth, root.clientWidth || window.innerWidth);
     const scale = (minimum, fluid, maximum) => Math.max(minimum, Math.min(maximum, fluid));
     const viewportGutter = viewport >= 1200 ? scale(32, viewport * 0.025, 48) : 0;
     const leftWidth = viewport < 1050
@@ -3084,7 +3143,8 @@
     const outerGrid = [...markGrid].find(([, kind]) => kind === 'outer')?.[0];
     // Without a verified nav grid, leave its natural allocation intact.
     const gridBudget = semantic && !outerGrid ? Math.max(320, columnDiscovery.grid.parentElement?.getBoundingClientRect().width || 1024) : Infinity;
-    const availableMain = Math.min(gridBudget, Math.max(320, window.innerWidth - leftWidth - viewportGutter - 16));
+    const availableMain = Math.min(gridBudget, Math.max(320, viewport - leftWidth - viewportGutter - 16));
+    root.style.setProperty('--cleanbird-viewport-gutter', Math.round(viewportGutter + 16) + 'px');
     const columnGap = sidebarVisible ? scale(16, viewport * 0.014, 30) : 0;
     const sidebarWidth = sidebarVisible
       ? (settings.compactSidebars
@@ -3092,8 +3152,8 @@
           : scale(380, viewport * 0.22, 480))
       : 0;
     const feedWidth = sidebarVisible
-      ? Math.max(600, availableMain - sidebarWidth - columnGap)
-      : Math.max(600, availableMain);
+      ? Math.max(0, availableMain - sidebarWidth - columnGap)
+      : availableMain;
     const mainWidth = feedWidth + sidebarWidth + columnGap;
     root.style.setProperty('--cleanbird-grid-gap', Math.round(columnGap) + 'px');
 
@@ -3397,7 +3457,7 @@
       return { tag: node.tagName, role: node.getAttribute('role'), testId: node.getAttribute('data-testid'),
         width: Math.round(node.getBoundingClientRect().width), cssWidth: css.width, maxWidth: css.maxWidth,
         display: css.display, flex: css.flex, layout: node.dataset.cleanbirdLayout || '',
-        shell: node.dataset.cleanbirdShell || '', column: node.dataset.cleanbirdColumnPath || '' };
+        shell: node.dataset.cleanbirdShell || '', column: node.dataset.cleanbirdColumnPath || '', grid: node.dataset.cleanbirdGrid || '', slot: node.dataset.cleanbirdGridSlot || '' };
     };
     const path = node => {
       const out = [];
@@ -3416,7 +3476,8 @@
           containsMain: !!main && child.contains(main), hasHome: !!child.querySelector('a[href="/home"]'),
           hasNews: /today.s news|what.s happening|subscribe to premium/.test(normalizedText(child)) })) });
     }
-    const data = { version: '1.6.1-test4', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
+    const data = { version: '1.6.1-test5', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
+      hideRightSidebar: settings.hideRightSidebar, viewportShell: document.querySelector('[data-cleanbird-viewport-shell]') ? describe(document.querySelector('[data-cleanbird-viewport-shell]')) : null,
       layoutReady: root.hasAttribute('data-cleanbird-layout-ready'), gridPaths,
       discovery: columnDiscovery.method,
       nativePrimary: !!document.querySelector('[data-testid="primaryColumn"]'),
