@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cleanbird for X
 // @namespace    https://github.com/buttocks/cleanbird-for-x/greasy-fork
-// @version      1.6.1-test5
+// @version      1.6.1-test6
 // @description  Configurable X cleanup with expanded timeline, navigation, engagement, and UI controls.
 // @license      MIT
 // @homepageURL  https://github.com/buttocks/cleanbird-for-x
@@ -210,7 +210,7 @@
   const countedBlockedElements = { ads: new WeakSet(), clutter: new WeakSet() };
   const countedBlockedKeys = { ads: new Set(), clutter: new Set() };
   let pendingHidden = null;
-  const TWEET = 'article[data-testid="tweet"]';
+  const TWEET = ':is(article[data-testid="tweet"], [role="article"])';
   const CELL = '[data-testid="cellInnerDiv"]';
   const OWN_UI = '#cleanbird-settings, #cleanbird-settings-button, #cleanbird-post-back-overlay, [data-cleanbird-menu-item="true"]';
   let styleNode;
@@ -1382,6 +1382,27 @@
         margin-inline: 0 !important;
         box-sizing: border-box !important;
       }
+
+      [data-cleanbird-semantic-count="true"] { display: none !important; }
+      html[data-cleanbird-fitVideos] [role="article"] [data-cleanbird-fit-video="true"] {
+        height: var(--cleanbird-fit-video-height) !important;
+        max-height: var(--cleanbird-fit-video-height) !important;
+        min-height: 0 !important;
+        padding-bottom: 0 !important;
+        overflow: hidden !important;
+        background: #000 !important;
+      }
+      html[data-cleanbird-fitVideos] [role="article"] [data-cleanbird-fit-video="true"] video {
+        width: 100% !important;
+        height: 100% !important;
+        max-height: 100% !important;
+        object-fit: contain !important;
+      }
+      html[data-cleanbird-stackAccount] [data-cleanbird-grid-slot="nav"] [data-cleanbird-account-holder="true"] {
+        position: static !important;
+        margin-top: 32px !important;
+        inset: auto !important;
+      }
 `;
     (document.head || document.documentElement).appendChild(styleNode);
   }
@@ -1412,7 +1433,7 @@
       panel.innerHTML = `
         <section class="cleanbird-card" role="dialog" aria-modal="true" aria-label="Cleanbird settings">
           <header class="cleanbird-head">
-            <div><h2>Cleanbird settings</h2><p>Choose what X gets to show you. <strong>v1.6.1 test 5</strong></p></div>
+            <div><h2>Cleanbird settings</h2><p>Choose what X gets to show you. <strong>v1.6.1 test 6</strong></p></div>
             <div class="cleanbird-actions">
               <button type="button" data-action="reset">Reset</button>
               <button type="button" data-action="close">Done</button>
@@ -1909,8 +1930,19 @@
   }
 
   function ownPostHeader(article) {
-    return [...article.querySelectorAll('[data-testid="User-Name"]')].find(node =>
-      node.closest(TWEET) === article && !node.closest('[data-testid="quoteTweet"], [data-testid="card.wrapper"]')) || null;
+    const own = node => node.closest(TWEET) === article &&
+      !node.closest('[data-testid="quoteTweet"], [data-testid="card.wrapper"], blockquote');
+    const native = [...article.querySelectorAll('[data-testid="User-Name"]')].find(own);
+    if (native) return native;
+    const semantic = [...article.querySelectorAll('header')].find(own);
+    if (semantic) return semantic;
+    // A semantic post's author and timestamp typically share a small header.
+    const stamp = [...article.querySelectorAll('time')].find(own);
+    for (let n = stamp?.parentElement, depth = 0; n && n !== article && depth < 5; n = n.parentElement, depth++) {
+      if (n.querySelector('p, video, [role="group"], blockquote, ' + TWEET)) break;
+      if ([...n.querySelectorAll('a[href]')].some(a => /^\/[a-z0-9_]{1,15}\/?$/i.test(a.getAttribute('href') || ''))) return n;
+    }
+    return null;
   }
 
   function getPostId(article) {
@@ -1923,6 +1955,8 @@
   function postRow(article) {
     const cell = article.closest(CELL);
     if (cell && cell.querySelectorAll(TWEET).length === 1 && !cell.querySelector('[role="tablist"], [data-testid="tweetTextarea_0"]')) return cell;
+    const li = article.closest('li');
+    if (li && li.querySelectorAll(TWEET).length === 1 && !li.querySelector('[role="tablist"], [contenteditable="true"]')) return li;
     return article;
   }
 
@@ -2334,7 +2368,7 @@
     if (settings.hideSeeNewPosts) {
       for (const el of document.querySelectorAll('button, [role="button"]')) {
         const text = normalizedText(el);
-        if (text === 'see new posts' || text === 'see new tweets') {
+        if (/^(?:see new (?:posts|tweets)|show \d+\+? (?:new )?(?:posts|tweets))$/i.test(text) && !el.closest(TWEET)) {
           el.dataset.cleanbirdSeeNew = 'true'; hideElement(el);
         }
       }
@@ -2387,7 +2421,7 @@
     }
 
     // Grok-authored posts and profile reposts
-    for (const article of document.querySelectorAll('article[data-testid="tweet"]')) {
+    for (const article of document.querySelectorAll(TWEET)) {
       if (article.dataset.cleanbirdGrokPost === 'true' || article.dataset.cleanbirdProfileRetweet === 'true') {
         showElement(article);
         delete article.dataset.cleanbirdGrokPost;
@@ -2475,6 +2509,42 @@
         }
       }
     }
+  }
+
+  function semanticControlKind(control) {
+    const label = (control.getAttribute('aria-label') || control.getAttribute('title') || '').trim().toLowerCase();
+    const testId = (control.getAttribute('data-testid') || '').toLowerCase();
+    if (/translat/.test(label + ' ' + testId)) return '';
+    if (/grok/.test(testId) || /^(?:grok|ask grok|analyze with grok|explain with grok|grok analysis|enhance with grok)(?:\b|$)/.test(label)) return 'grok';
+    if (/^(?:reply|replies|\d[\d,.]* repl(?:y|ies))(?:\b|$)/.test(label)) return 'reply';
+    if (/^(?:repost|undo repost|retweet|\d[\d,.]* reposts?)(?:\b|$)/.test(label)) return 'repost';
+    if (/^(?:like|unlike|\d[\d,.]* likes?)(?:\b|$)/.test(label)) return 'like';
+    if (/^(?:bookmark|remove bookmark|\d[\d,.]* bookmarks?)(?:\b|$)/.test(label)) return 'bookmark';
+    if (/^(?:share|share post|share this post)(?:\b|$)/.test(label)) return 'share';
+    return '';
+  }
+
+  function updateSemanticPostControls() {
+    const countSettings = { reply: 'hideReplyCounts', repost: 'hideRepostCounts', like: 'hideLikeCounts', bookmark: 'hideBookmarkCounts' };
+    const active = new Set();
+    for (const article of document.querySelectorAll(TWEET)) {
+      for (const control of article.querySelectorAll('button, [role="button"]')) {
+        if (control.closest(TWEET) !== article) continue;
+        const kind = semanticControlKind(control);
+        if ((kind === 'grok' && settings.hideGrok) ||
+            (kind === 'bookmark' && settings.hideBookmarkButton) ||
+            (kind === 'share' && settings.hideShareButton)) {
+          hideElement(control);
+          if (kind === 'grok') recordBlockedElement('clutter', control, 'grok-control');
+        }
+        if (!settings[countSettings[kind]]) continue;
+        for (const span of control.querySelectorAll('span')) {
+          if (!span.querySelector('svg') && /^\d[\d,.]*(?:[KMB])?$/i.test(span.textContent.trim())) active.add(span);
+        }
+      }
+    }
+    for (const old of document.querySelectorAll('[data-cleanbird-semantic-count]')) if (!active.has(old)) old.removeAttribute('data-cleanbird-semantic-count');
+    for (const span of active) if (!span.hasAttribute('data-cleanbird-semantic-count')) span.setAttribute('data-cleanbird-semantic-count', 'true');
   }
 
   function updateImportedMetricControls() {
@@ -2631,12 +2701,17 @@
         const isContent = node => Boolean(node.closest('[data-testid="tweetText"], [data-testid="quoteTweet"], [data-testid="card.wrapper"], [data-testid="tweetPhoto"], [role="group"]'));
         const explicit = [...row.querySelectorAll('[data-testid="placementTracking"], [data-testid="promotedIndicator" i], [data-testid="promotedLabel" i], [data-testid="adBadge" i], [data-testid="adLabel" i]')]
           .some(node => !isContent(node) && (!node.closest(TWEET) || node.closest(TWEET) === article));
-        const badge = [...row.querySelectorAll('span, [aria-label]')].some(node => {
-          if (isContent(node) || node.querySelector('span, article, a, svg') || (node.closest(TWEET) && node.closest(TWEET) !== article)) return false;
-          if (node.closest('a[href]')) return false;
+        const header = ownPostHeader(article);
+        const badge = [...row.querySelectorAll('span, [aria-label], [title]')].some(node => {
+          if (isContent(node) || node.closest('p, blockquote, a[href]') || (node.closest(TWEET) && node.closest(TWEET) !== article)) return false;
           const label = normalizedText(node);
-          const aria = (node.getAttribute('aria-label') || '').trim().toLowerCase();
-          return /^(ad|promoted|sponsored|advertisement)$/.test(label) || /^(ad|promoted|sponsored|advertisement)$/.test(aria);
+          const aria = (node.getAttribute('aria-label') || node.getAttribute('title') || '').trim().toLowerCase();
+          const adLabel = /^(ad|promoted|sponsored|advertisement)$/i;
+          // Semantic posts have no tweetText marker. Only trust text badges
+          // in the author header; an ordinary post containing "ad" isn't an ad.
+          if (adLabel.test(aria)) return true;
+          if (!header?.contains(node) && article.matches('[role="article"]:not([data-testid="tweet"])')) return false;
+          return !node.querySelector('span, article, a, svg') && adLabel.test(label);
         });
         if (!explicit && !badge) continue;
         active.add(row);
@@ -2691,7 +2766,7 @@
 
     const primary = getPrimaryColumn();
     if (!primary) return;
-    for (const article of primary.querySelectorAll('article[data-testid="tweet"]')) {
+    for (const article of primary.querySelectorAll(TWEET)) {
       article.dataset.cleanbirdFeedTweet = 'true';
     }
   }
@@ -2763,12 +2838,17 @@
     }
     if (!settings.stackAccount) return;
 
-    const header = document.querySelector('header[role="banner"]');
-    const postButton = header && header.querySelector('[data-testid="SideNav_NewTweet_Button"]');
-    const accountButton = header && header.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]');
-    if (!postButton || !accountButton) return;
+    const header = getNavigationRoot();
+    if (!header) return;
+    const controls = [...header.querySelectorAll('button, a, [role="button"]')];
+    const postButton = header.querySelector('[data-testid="SideNav_NewTweet_Button"]') ||
+      controls.find(el => /^(post|compose post|new post)$/i.test(normalizedText(el)) || /^(?:compose|new post)$/i.test(el.getAttribute('aria-label') || ''));
+    const accountButton = header.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]') ||
+      controls.find(el => /account (?:menu|switcher)|switch accounts/i.test(el.getAttribute('aria-label') || '') ||
+        (el.matches('button,[role="button"]') && /(?:^|\s)@[a-z0-9_]{1,15}(?:\s|$)/i.test(el.textContent || '')));
+    if (!postButton || !accountButton || postButton.contains(accountButton)) return;
 
-    if (accountButton.parentElement) {
+    if (accountButton.parentElement && accountButton.parentElement !== header && !accountButton.parentElement.contains(postButton)) {
       accountButton.parentElement.dataset.cleanbirdAccountHolder = 'true';
     }
 
@@ -2878,9 +2958,10 @@
     const maximumHeight = Math.max(320, window.innerHeight - 220);
 
     if (settings.fitVideos) {
-      for (const video of document.querySelectorAll('article[data-testid="tweet"] video')) {
-        const player = video.closest('[data-testid="videoPlayer"]') || video.parentElement;
-        if (!player) continue;
+      for (const video of document.querySelectorAll('video')) {
+        if (!video.closest(TWEET) || document.fullscreenElement || video.closest('[role="dialog"]')) continue;
+        const player = video.closest('[data-testid="videoPlayer"], [data-testid="videoComponent"]') || video.parentElement;
+        if (!player || player === video.closest(TWEET) || player.querySelectorAll('video').length !== 1) continue;
 
         if (!video.dataset.cleanbirdFitListener) {
           video.dataset.cleanbirdFitListener = 'true';
@@ -3437,7 +3518,7 @@
     pendingHidden = new Set();
     for (const fn of [
       updateNavigation, updateMoreMenu, updatePromotedPosts, updateSuggestionModules,
-      updateImportedTimelineControls, updateImportedUiControls, updateImportedMetricControls,
+      updateImportedTimelineControls, updateImportedUiControls, updateImportedMetricControls, updateSemanticPostControls,
       updatePremiumNags, updateFloatingClutter
     ]) run(fn);
     run(commitHidden);
@@ -3476,7 +3557,7 @@
           containsMain: !!main && child.contains(main), hasHome: !!child.querySelector('a[href="/home"]'),
           hasNews: /today.s news|what.s happening|subscribe to premium/.test(normalizedText(child)) })) });
     }
-    const data = { version: '1.6.1-test5', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
+    const data = { version: '1.6.1-test6', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
       hideRightSidebar: settings.hideRightSidebar, viewportShell: document.querySelector('[data-cleanbird-viewport-shell]') ? describe(document.querySelector('[data-cleanbird-viewport-shell]')) : null,
       layoutReady: root.hasAttribute('data-cleanbird-layout-ready'), gridPaths,
       discovery: columnDiscovery.method,
