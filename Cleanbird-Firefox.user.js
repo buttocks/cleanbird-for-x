@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cleanbird for X
 // @namespace    https://github.com/buttocks/cleanbird-for-x/greasy-fork
-// @version      1.6.1-test3
+// @version      1.6.1-test4
 // @description  Configurable X cleanup with expanded timeline, navigation, engagement, and UI controls.
 // @license      MIT
 // @homepageURL  https://github.com/buttocks/cleanbird-for-x
@@ -576,7 +576,7 @@
         display: none !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] header[role="banner"] {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] header[role="banner"] {
         width: var(--cleanbird-left-width) !important;
         min-width: var(--cleanbird-left-width) !important;
         max-width: var(--cleanbird-left-width) !important;
@@ -585,36 +585,36 @@
         box-sizing: border-box !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] header[role="banner"] > div {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] header[role="banner"] > div {
         width: 100% !important;
         max-width: 100% !important;
         box-sizing: border-box !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] header[role="banner"] nav a:not([data-testid="SideNav_NewTweet_Button"]),
-      html[data-cleanbird-adaptiveWidth] header[role="banner"] [data-testid="AppTabBar_More_Menu"] {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] header[role="banner"] nav a:not([data-testid="SideNav_NewTweet_Button"]),
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] header[role="banner"] [data-testid="AppTabBar_More_Menu"] {
         width: max-content !important;
         max-width: calc(var(--cleanbird-left-width) - 24px) !important;
         flex: 0 0 auto !important;
         align-self: flex-start !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] header[role="banner"] nav a:not([data-testid="SideNav_NewTweet_Button"]) > div,
-      html[data-cleanbird-adaptiveWidth] header[role="banner"] [data-testid="AppTabBar_More_Menu"] > div {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] header[role="banner"] nav a:not([data-testid="SideNav_NewTweet_Button"]) > div,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] header[role="banner"] [data-testid="AppTabBar_More_Menu"] > div {
         width: auto !important;
         max-width: 100% !important;
         flex: 0 0 auto !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] header[role="banner"] nav span,
-      html[data-cleanbird-adaptiveWidth] header[role="banner"] [data-testid="AppTabBar_More_Menu"] span,
-      html[data-cleanbird-adaptiveWidth] header[role="banner"] [data-testid="SideNav_AccountSwitcher_Button"] span,
-      html[data-cleanbird-adaptiveWidth] header[role="banner"] [data-testid="SideNav_NewTweet_Button"] span {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] header[role="banner"] nav span,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] header[role="banner"] [data-testid="AppTabBar_More_Menu"] span,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] header[role="banner"] [data-testid="SideNav_AccountSwitcher_Button"] span,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] header[role="banner"] [data-testid="SideNav_NewTweet_Button"] span {
         font-size: var(--cleanbird-nav-font) !important;
         line-height: 1.2 !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] header[role="banner"] [data-testid="SideNav_NewTweet_Button"] {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] header[role="banner"] [data-testid="SideNav_NewTweet_Button"] {
         width: calc(var(--cleanbird-left-width) - 48px) !important;
         max-width: 280px !important;
       }
@@ -658,20 +658,20 @@
       }
 
       @media (min-width: 1050px) {
-        html[data-cleanbird-adaptiveWidth] [data-cleanbird-account-menu="true"] {
+        html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] [data-cleanbird-account-menu="true"] {
           width: min(360px, calc(var(--cleanbird-left-width) - 34px)) !important;
           min-width: 0 !important;
           max-width: calc(var(--cleanbird-left-width) - 34px) !important;
           box-sizing: border-box !important;
         }
 
-        html[data-cleanbird-adaptiveWidth] [data-cleanbird-account-menu="true"] span {
+        html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] [data-cleanbird-account-menu="true"] span {
           white-space: normal !important;
           overflow-wrap: anywhere !important;
         }
       }
 
-      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] :is(main, [role="main"]) {
         width: var(--cleanbird-main-width) !important;
         min-width: 0 !important;
         max-width: var(--cleanbird-main-width) !important;
@@ -680,57 +680,57 @@
         margin-right: 16px !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) span {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) span {
         font-size: var(--cleanbird-side-font) !important;
         line-height: 1.28 !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) [role="heading"] span,
-      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) h1,
-      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) h2 {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) [role="heading"] span,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) h1,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) h2 {
         font-size: var(--cleanbird-side-heading) !important;
         line-height: 1.18 !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] [data-cleanbird-layout="true"] {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] [data-cleanbird-layout="true"] {
         width: var(--cleanbird-main-width) !important;
         min-width: 0 !important;
         max-width: var(--cleanbird-main-width) !important;
         box-sizing: border-box !important;
         flex-shrink: 0 !important;
       }
-      html[data-cleanbird-adaptiveWidth] [data-cleanbird-shell="true"] {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] [data-cleanbird-shell="true"] {
         width: 100% !important;
         max-width: none !important;
         min-width: 0 !important;
         box-sizing: border-box !important;
       }
-      html[data-cleanbird-adaptiveWidth] [data-cleanbird-column-path="feed"] {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] [data-cleanbird-column-path="feed"] {
         width: var(--cleanbird-feed-width) !important;
         max-width: var(--cleanbird-feed-width) !important;
         min-width: 0 !important;
         flex-shrink: 0 !important;
         box-sizing: border-box !important;
       }
-      html[data-cleanbird-adaptiveWidth] [data-cleanbird-column-path="sidebar"] {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] [data-cleanbird-column-path="sidebar"] {
         width: var(--cleanbird-sidebar-width) !important;
         max-width: var(--cleanbird-sidebar-width) !important;
         min-width: 0 !important;
         flex-shrink: 0 !important;
         box-sizing: border-box !important;
       }
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-hideRightSidebar] [data-cleanbird-column-path="sidebar"] {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-hideRightSidebar] [data-cleanbird-column-path="sidebar"] {
         display: none !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) :is([data-testid="primaryColumn"], [data-cleanbird-primary="true"]) {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] :is(main, [role="main"]) :is([data-testid="primaryColumn"], [data-cleanbird-primary="true"]) {
         width: var(--cleanbird-feed-width) !important;
         min-width: 0 !important;
         max-width: var(--cleanbird-feed-width) !important;
         flex: 0 1 var(--cleanbird-feed-width) !important;
       }
 
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) {
         width: var(--cleanbird-sidebar-width) !important;
         min-width: var(--cleanbird-sidebar-width) !important;
         max-width: var(--cleanbird-sidebar-width) !important;
@@ -738,62 +738,62 @@
         box-sizing: border-box !important;
       }
 
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) > div,
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) > div > div,
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) > div > div > div,
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) > div > div > div > div,
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) form[role="search"],
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) section,
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) aside {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) > div,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) > div > div,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) > div > div > div,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) > div > div > div > div,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) form[role="search"],
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) section,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) aside {
         width: 100% !important;
         min-width: 0 !important;
         max-width: var(--cleanbird-sidebar-width) !important;
         box-sizing: border-box !important;
       }
 
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) div {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) div {
         min-width: 0 !important;
         max-width: var(--cleanbird-sidebar-width) !important;
         box-sizing: border-box !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) :is([data-testid="primaryColumn"], [data-cleanbird-primary="true"]) > div,
-      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) :is([data-testid="primaryColumn"], [data-cleanbird-primary="true"]) article[data-testid="tweet"] {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] :is(main, [role="main"]) :is([data-testid="primaryColumn"], [data-cleanbird-primary="true"]) > div,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] :is(main, [role="main"]) :is([data-testid="primaryColumn"], [data-cleanbird-primary="true"]) article[data-testid="tweet"] {
         max-width: none !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] [data-cleanbird-feed-layer="true"] {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] [data-cleanbird-feed-layer="true"] {
         width: 100% !important;
         min-width: 0 !important;
         max-width: none !important;
         box-sizing: border-box !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] article[data-testid="tweet"],
-      html[data-cleanbird-adaptiveWidth] article[data-testid="tweet"] > div {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] article[data-testid="tweet"],
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] article[data-testid="tweet"] > div {
         width: 100% !important;
         min-width: 0 !important;
         max-width: none !important;
         box-sizing: border-box !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] article[data-testid="tweet"] [data-testid="tweetText"],
-      html[data-cleanbird-adaptiveWidth] article[data-testid="tweet"] [data-testid="tweetPhoto"],
-      html[data-cleanbird-adaptiveWidth] article[data-testid="tweet"] [role="group"] {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] article[data-testid="tweet"] [data-testid="tweetText"],
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] article[data-testid="tweet"] [data-testid="tweetPhoto"],
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] article[data-testid="tweet"] [role="group"] {
         max-width: none !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] article[data-testid="tweet"] [data-testid="tweetText"] {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] article[data-testid="tweet"] [data-testid="tweetText"] {
         font-size: var(--cleanbird-post-font) !important;
         line-height: 1.34 !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] article[data-testid="tweet"] [data-testid="User-Name"] span,
-      html[data-cleanbird-adaptiveWidth] article[data-testid="tweet"] [role="group"] span {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] article[data-testid="tweet"] [data-testid="User-Name"] span,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] article[data-testid="tweet"] [role="group"] span {
         font-size: var(--cleanbird-meta-font) !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] main [role="tablist"] [role="tab"] span {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] main [role="tablist"] [role="tab"] span {
         font-size: var(--cleanbird-nav-font) !important;
       }
 
@@ -1309,9 +1309,69 @@
       #cleanbird-settings button:hover { background: rgba(255,255,255,.08); }
       #cleanbird-settings .cleanbird-actions { display: flex; gap: 8px; }
     
-      html[data-cleanbird-adaptiveWidth] [data-cleanbird-primary="true"] article {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready] [data-cleanbird-primary="true"] article {
         max-width: none !important;
         width: 100% !important;
+        box-sizing: border-box !important;
+      }
+
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-grid="outer"] {
+        display: grid !important;
+        grid-template-columns: var(--cleanbird-left-width) minmax(0, 1fr) !important;
+        column-gap: 0 !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+      }
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-grid="inner"] {
+        display: grid !important;
+        grid-template-columns: minmax(0, var(--cleanbird-feed-width)) minmax(0, var(--cleanbird-sidebar-width)) !important;
+        column-gap: var(--cleanbird-grid-gap, 24px) !important;
+        width: var(--cleanbird-main-width) !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        align-items: start !important;
+        box-sizing: border-box !important;
+      }
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid][data-cleanbird-hideRightSidebar] [data-cleanbird-grid="inner"] {
+        grid-template-columns: minmax(0, var(--cleanbird-feed-width)) !important;
+        column-gap: 0 !important;
+      }
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-grid-slot] {
+        grid-row: 1 !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        margin-inline: 0 !important;
+        box-sizing: border-box !important;
+        justify-self: stretch !important;
+      }
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-grid-slot="nav"],
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-grid-slot="feed"] { grid-column: 1 !important; }
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-grid-slot="content"],
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-grid-slot="side"] { grid-column: 2 !important; }
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] main[data-cleanbird-semantic-main] {
+        width: 100% !important;
+        max-width: 100% !important;
+        min-width: 0 !important;
+        flex: 1 1 auto !important;
+        margin-inline: 0 !important;
+        box-sizing: border-box !important;
+      }
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-primary="true"],
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-feed-layer="true"] {
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        margin-inline: 0 !important;
+        box-sizing: border-box !important;
+      }
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-sidebar="true"] {
+        width: 100% !important;
+        max-width: var(--cleanbird-sidebar-width) !important;
+        min-width: 0 !important;
+        margin-inline: 0 !important;
         box-sizing: border-box !important;
       }
 `;
@@ -1344,7 +1404,7 @@
       panel.innerHTML = `
         <section class="cleanbird-card" role="dialog" aria-modal="true" aria-label="Cleanbird settings">
           <header class="cleanbird-head">
-            <div><h2>Cleanbird settings</h2><p>Choose what X gets to show you. <strong>v1.6.1 test 3</strong></p></div>
+            <div><h2>Cleanbird settings</h2><p>Choose what X gets to show you. <strong>v1.6.1 test 4</strong></p></div>
             <div class="cleanbird-actions">
               <button type="button" data-action="reset">Reset</button>
               <button type="button" data-action="close">Done</button>
@@ -2563,15 +2623,16 @@
 
   function updateFeedLayers() {
     const primary = getPrimaryColumn();
-    if (!primary || !settings.adaptiveWidth) return;
-
-    for (const article of primary.querySelectorAll('article[data-testid="tweet"]')) {
-      let layer = article;
-      while (layer && layer !== primary) {
-        layer.dataset.cleanbirdFeedLayer = 'true';
-        layer = layer.parentElement;
+    const active = new Set();
+    if (primary && settings.adaptiveWidth && document.documentElement.hasAttribute('data-cleanbird-layout-ready')) {
+      for (const article of primary.querySelectorAll('article[data-testid="tweet"], [role="article"]')) {
+        for (let layer = article; layer && layer !== primary; layer = layer.parentElement) {
+          active.add(layer);
+          if (layer.dataset.cleanbirdFeedLayer !== 'true') layer.dataset.cleanbirdFeedLayer = 'true';
+        }
       }
     }
+    for (const old of document.querySelectorAll('[data-cleanbird-feed-layer]')) if (!active.has(old)) delete old.dataset.cleanbirdFeedLayer;
   }
 
   function updateCenteredFeedTweets() {
@@ -2817,6 +2878,46 @@
       }
     };
     if (!root) { set(null, null, 'no main landmark'); return; }
+    const semanticPost = root.querySelector('[role="article"]');
+    if (!nativePrimary && semanticPost) {
+      const direct = (node, parent) => {
+        for (let n = node; n && n !== parent; n = n.parentElement) if (n.parentElement === parent) return n;
+        return null;
+      };
+      const homeTabs = root.querySelector('[role="tablist"]');
+      let primary = semanticPost.parentElement;
+      while (primary && primary !== root && homeTabs && !primary.contains(homeTabs)) primary = primary.parentElement;
+      if (!primary || primary === root) primary = direct(semanticPost, root) || root;
+      const prior = columnDiscovery;
+      if (prior.method === 'semantic outer grid' && prior.main === root && prior.route === route &&
+          prior.sidebar?.isConnected && prior.grid?.isConnected && prior.feedSlot?.contains(root) &&
+          prior.grid.contains(prior.sidebar) && prior.grid.contains(prior.feedSlot)) {
+        set(primary, prior.sidebar, prior.method);
+        Object.assign(columnDiscovery, { grid: prior.grid, feedSlot: prior.feedSlot });
+        return;
+      }
+      // The sidebar is outside MAIN on the semantic layout. Walk up to a
+      // grid with a separate news/search branch; never mistake navigation for it.
+      for (let grid = root.parentElement; grid && grid !== document.body; grid = grid.parentElement) {
+        if (!/grid/.test(getComputedStyle(grid).display)) continue;
+        const feedSlot = direct(root, grid);
+        const peers = [...grid.children].filter(n => n !== feedSlot && !n.closest(OWN_UI));
+        const side = peers.find(n => {
+          if (n.contains(root) || n.querySelector('nav a[href="/home"], a[href="/home"][aria-label]')) return false;
+          const txt = normalizedText(n);
+          return txt.includes("what's happening") || txt.includes("today's news") ||
+            txt.includes('subscribe to premium') || !!n.querySelector('aside, [role="complementary"], [role="search"], input[placeholder*="search" i], input[aria-label*="search" i]');
+        });
+        if (!side) continue;
+        const other = peers.filter(n => n !== side && getComputedStyle(n).display !== 'none' && n.getBoundingClientRect().width > 40 && n.getBoundingClientRect().height > 40);
+        if (other.length) continue;
+        set(primary, side, 'semantic outer grid');
+        Object.assign(columnDiscovery, { grid, feedSlot });
+        return;
+      }
+      set(primary, null, 'semantic feed; sidebar unresolved');
+      return;
+    }
     if (nativePrimary && root.contains(nativePrimary)) {
       set(nativePrimary, nativeSidebar && root.contains(nativeSidebar) ? nativeSidebar : null, 'native test id');
       return;
@@ -2888,6 +2989,38 @@
     const primary = getPrimaryColumn();
     const sidebar = getSidebarColumn();
     const main = columnDiscovery.main || primary?.closest('main, [role="main"]');
+    const semantic = columnDiscovery.method === 'semantic outer grid';
+    const ready = Boolean(settings.adaptiveWidth && primary && main &&
+      (semantic || columnDiscovery.method === 'native test id' || columnDiscovery.method === 'semantic side-by-side columns'));
+    root.toggleAttribute('data-cleanbird-layout-ready', ready);
+    root.toggleAttribute('data-cleanbird-semantic-grid', ready && semantic);
+    const markGrid = new Map(), markSlot = new Map(), markShell = new Set();
+    if (ready && semantic) {
+      const grid = columnDiscovery.grid;
+      markGrid.set(grid, 'inner'); markSlot.set(columnDiscovery.feedSlot, 'feed'); markSlot.set(sidebar, 'side');
+      main.setAttribute('data-cleanbird-semantic-main', 'true');
+      const direct = (node, parent) => {
+        for (let n = node; n && n !== parent; n = n.parentElement) if (n.parentElement === parent) return n;
+        return null;
+      };
+      for (let p = grid.parentElement; p && p !== document.body; p = p.parentElement) {
+        markShell.add(p);
+        if (!/grid/.test(getComputedStyle(p).display)) continue;
+        const content = direct(grid, p);
+        const nav = [...p.children].find(n => n !== content &&
+          n.querySelector('a[href="/home"]') && n.querySelector('a[href="/notifications"], a[href="/explore"]'));
+        if (nav) {
+          const other = [...p.children].filter(n => n !== content && n !== nav && getComputedStyle(n).display !== 'none' && n.getBoundingClientRect().width > 40 && n.getBoundingClientRect().height > 40);
+          if (!other.length) { markGrid.set(p, 'outer'); markSlot.set(nav, 'nav'); markSlot.set(content, 'content'); }
+          break;
+        }
+      }
+    }
+    for (const [attr, marks] of [['data-cleanbird-grid', markGrid], ['data-cleanbird-grid-slot', markSlot]]) {
+      for (const n of document.querySelectorAll('[' + attr + ']')) if (!marks.has(n)) n.removeAttribute(attr);
+      for (const [n, val] of marks) if (n && n.getAttribute(attr) !== val) n.setAttribute(attr, val);
+    }
+    for (const n of document.querySelectorAll('[data-cleanbird-semantic-main]')) if (!ready || !semantic || n !== main) n.removeAttribute('data-cleanbird-semantic-main');
     if (!primary || !main) return;
 
     const commonAncestor = (first, second) => {
@@ -2903,7 +3036,9 @@
       marked[key].add(node);
       if (node.dataset[key] !== value) node.dataset[key] = value;
     };
-    if (settings.adaptiveWidth && layout && main.contains(layout)) {
+    if (ready && semantic) {
+      for (const node of markShell) mark(node, 'cleanbirdShell');
+    } else if (ready && layout && main.contains(layout)) {
       // Release every intermediate width cap, not only the columns themselves.
       for (let node = layout; node && node !== main; node = node.parentElement) mark(node, 'cleanbirdLayout');
       for (let node = primary.parentElement; node && node !== layout && node !== main; node = node.parentElement) mark(node, 'cleanbirdColumnPath', 'feed');
@@ -2924,14 +3059,10 @@
       for (const node of document.querySelectorAll('[data-' + attr + ']')) if (!active.has(node)) delete node.dataset[key];
     }
 
-    const sidebarVisible = Boolean(
-      !settings.hideRightSidebar &&
-      sidebar &&
-      getComputedStyle(sidebar).display !== 'none'
-    );
+    const sidebarVisible = Boolean(!settings.hideRightSidebar && sidebar && getComputedStyle(sidebar).display !== 'none');
     root.toggleAttribute('data-cleanbird-right-visible', sidebarVisible);
 
-    if (!settings.adaptiveWidth) {
+    if (!ready) {
       if (responsiveLayoutSignature) {
         responsiveLayoutSignature = '';
         root.style.removeProperty('--cleanbird-feed-width');
@@ -2950,7 +3081,10 @@
       : settings.compactSidebars
         ? scale(225, viewport * 0.132, 285)
         : scale(260, viewport * 0.16, 340);
-    const availableMain = Math.max(320, window.innerWidth - leftWidth - viewportGutter - 16);
+    const outerGrid = [...markGrid].find(([, kind]) => kind === 'outer')?.[0];
+    // Without a verified nav grid, leave its natural allocation intact.
+    const gridBudget = semantic && !outerGrid ? Math.max(320, columnDiscovery.grid.parentElement?.getBoundingClientRect().width || 1024) : Infinity;
+    const availableMain = Math.min(gridBudget, Math.max(320, window.innerWidth - leftWidth - viewportGutter - 16));
     const columnGap = sidebarVisible ? scale(16, viewport * 0.014, 30) : 0;
     const sidebarWidth = sidebarVisible
       ? (settings.compactSidebars
@@ -2961,6 +3095,7 @@
       ? Math.max(600, availableMain - sidebarWidth - columnGap)
       : Math.max(600, availableMain);
     const mainWidth = feedWidth + sidebarWidth + columnGap;
+    root.style.setProperty('--cleanbird-grid-gap', Math.round(columnGap) + 'px');
 
     const nextSignature = [feedWidth, sidebarWidth, leftWidth, mainWidth]
       .map(value => Math.round(value))
@@ -3274,7 +3409,15 @@
     const search = main?.querySelector('[role="search"], input[placeholder="Search" i], input[aria-label*="search" i]');
     const tab = main?.querySelector('[role="tablist"], [role="tab"]');
     const ancestors = path(getPrimaryColumn());
-    const data = { version: '1.6.1-test3', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
+    const gridPaths = [];
+    for (let n = main?.parentElement; n && n !== document.body && gridPaths.length < 6; n = n.parentElement) {
+      gridPaths.push({ ...describe(n), gridTemplate: getComputedStyle(n).gridTemplateColumns,
+        children: [...n.children].slice(0, 8).map(child => ({...describe(child), x: Math.round(child.getBoundingClientRect().left),
+          containsMain: !!main && child.contains(main), hasHome: !!child.querySelector('a[href="/home"]'),
+          hasNews: /today.s news|what.s happening|subscribe to premium/.test(normalizedText(child)) })) });
+    }
+    const data = { version: '1.6.1-test4', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
+      layoutReady: root.hasAttribute('data-cleanbird-layout-ready'), gridPaths,
       discovery: columnDiscovery.method,
       nativePrimary: !!document.querySelector('[data-testid="primaryColumn"]'),
       nativeSidebar: !!document.querySelector('[data-testid="sidebarColumn"]'),
