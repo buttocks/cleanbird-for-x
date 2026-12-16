@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Cleanbird for X
 // @namespace    https://github.com/buttocks/cleanbird-for-x/greasy-fork
-// @version      1.5.15
-// @description  A configurable, responsive cleanup interface for X in Firefox.
+// @version      1.6.1-test1
+// @description  Configurable X cleanup with expanded timeline, navigation, engagement, and UI controls.
 // @license      MIT
 // @homepageURL  https://github.com/buttocks/cleanbird-for-x
 // @supportURL   https://github.com/buttocks/cleanbird-for-x/issues
@@ -44,7 +44,41 @@
     fitVideos: true,
     autoFollowing: true,
     forYouLast: true,
-    floatingSettings: false
+    floatingSettings: false,
+
+    // Control Panel-inspired granular controls (kept off by default on upgrade)
+    hideForYouTab: false,
+    hideSeeNewPosts: false,
+    hideInlinePrompts: false,
+    hideExploreContents: false,
+    hideDiscoverMore: false,
+    hideMoreFromAuthor: false,
+    hideGrokPosts: false,
+    hideProfileRetweets: false,
+    hideVerifiedTabs: false,
+    hideSearchSuggestions: false,
+
+    hideBookmarkButton: false,
+    hideShareButton: false,
+    hideComposeButton: false,
+    hideTimelineComposer: false,
+    hideAccountSwitcher: false,
+    hideExploreNav: false,
+    hideListsNav: false,
+    hideHistoryNav: false,
+    hideCreatorStudioNav: false,
+    hideAdsNav: false,
+    hideSpacesNav: false,
+    hideSubscriptions: false,
+    hideEditImage: false,
+
+    dontUseChirpFont: false,
+    disableTweetTextFormatting: false,
+    normalDropdownFont: false,
+    hideReplyCounts: false,
+    hideRepostCounts: false,
+    hideLikeCounts: false,
+    hideBookmarkCounts: false
   };
 
   const LABELS = {
@@ -73,15 +107,79 @@
     fitVideos: 'Fit videos to browser height',
     autoFollowing: 'Default to Following feed',
     forYouLast: 'Keep For You tab last',
-    floatingSettings: 'Show quick settings button'
+    floatingSettings: 'Show quick settings button',
+
+    hideForYouTab: 'Hide For You tab',
+    hideSeeNewPosts: 'Hide See new posts button',
+    hideInlinePrompts: 'Hide inline timeline prompts',
+    hideExploreContents: 'Use Explore only for searching',
+    hideDiscoverMore: 'Hide Discover more suggestions',
+    hideMoreFromAuthor: 'Hide More From This Author',
+    hideGrokPosts: 'Hide posts authored by Grok',
+    hideProfileRetweets: 'Hide reposts on user profiles',
+    hideVerifiedTabs: 'Hide Verified notification/follower tabs',
+    hideSearchSuggestions: 'Hide suggested content in Search',
+
+    hideBookmarkButton: 'Hide Bookmark button under posts',
+    hideShareButton: 'Hide Share button under posts',
+    hideComposeButton: 'Hide main Post button',
+    hideTimelineComposer: 'Hide composer at top of Home timeline',
+    hideAccountSwitcher: 'Hide account switcher',
+    hideExploreNav: 'Hide Explore navigation item',
+    hideListsNav: 'Hide Lists navigation/menu item',
+    hideHistoryNav: 'Hide History navigation/menu item',
+    hideCreatorStudioNav: 'Hide Creator Studio navigation/menu item',
+    hideAdsNav: 'Hide Ads navigation/menu item',
+    hideSpacesNav: 'Hide Create your Space menu item',
+    hideSubscriptions: 'Hide Subscriptions navigation/menu item',
+    hideEditImage: 'Hide Edit image controls',
+
+    dontUseChirpFont: 'Use system font instead of Chirp',
+    disableTweetTextFormatting: 'Disable bold/italic formatting in posts',
+    normalDropdownFont: 'Use normal font weight in dropdown menus',
+    hideReplyCounts: 'Hide reply counts',
+    hideRepostCounts: 'Hide repost counts',
+    hideLikeCounts: 'Hide like counts',
+    hideBookmarkCounts: 'Hide bookmark counts'
   };
+
+  const OPTION_GROUPS = Object.freeze([
+    { title: 'Core cleanup', keys: [
+      'limitTracking','hideAds','hideRightSidebar','hideGrok','hideChat','hidePremium','hideJobs',
+      'hideCommunities','hideWhoToFollow','hideTopics','hideViewCounts','hideFooter'
+    ]},
+    { title: 'Timeline & algorithm', keys: [
+      'autoFollowing','forYouLast','hideForYouTab','hideSeeNewPosts','hideInlinePrompts',
+      'hideExploreContents','hideDiscoverMore','hideMoreFromAuthor','hideGrokPosts',
+      'hideProfileRetweets','hideVerifiedTabs','hideSearchSuggestions'
+    ]},
+    { title: 'Navigation & post controls', keys: [
+      'hideBookmarkButton','hideShareButton','hideComposeButton','hideTimelineComposer','hideAccountSwitcher',
+      'hideExploreNav','hideListsNav','hideHistoryNav','hideCreatorStudioNav','hideAdsNav','hideSpacesNav',
+      'hideSubscriptions','hideEditImage'
+    ]},
+    { title: 'Appearance & layout', keys: [
+      'adaptiveWidth','compactSidebars','stackAccount','compactPosts','centerFeedTweets','centerFeedImages',
+      'narrowFeed','dontUseChirpFont','disableTweetTextFormatting','normalDropdownFont','reduceMotion',
+      'floatingSettings'
+    ]},
+    { title: 'Engagement & media', keys: [
+      'softenMetrics','hideReplyCounts','hideRepostCounts','hideLikeCounts','hideBookmarkCounts',
+      'stopAutoplay','fitVideos'
+    ]}
+  ]);
 
   const NAV_RULES = {
     hideGrok: ['/i/grok', '/grok'],
     hideChat: ['/i/chat', '/messages'],
     hidePremium: ['/i/premium', '/i/premium-business', '/i/premium_sign_up', '/i/verified-orgs-signup'],
     hideJobs: ['/jobs'],
-    hideCommunities: ['/communities']
+    hideCommunities: ['/communities'],
+    hideExploreNav: ['/explore'],
+    hideListsNav: ['/i/lists', '/lists'],
+    hideHistoryNav: ['/i/history', '/history'],
+    hideCreatorStudioNav: ['/i/creator-studio', '/creator-studio'],
+    hideSubscriptions: ['/i/subscriptions', '/subscriptions']
   };
 
   const TRACKING_PATHS = [
@@ -91,7 +189,7 @@
   ];
   const TRACKING_HOSTS = /^(?:analytics|ads-api|ads)\.(?:twitter|x)\.com$/i;
 
-  const SETTINGS_VERSION = 6;
+  const SETTINGS_VERSION = 7;
   const QUICK_BUTTON_DEFAULT = Object.freeze({ edge: 'right', ratio: 1 });
   const QUICK_BUTTON_INSET = 18;
   const CUSTOM_IMAGE_FIELDS = Object.freeze([
@@ -107,10 +205,14 @@
   let customImages = loadCustomImages();
   let blockedCounts = loadBlockedCounts();
   let blockedCountsSaveTimer;
-  const countedBlockedElements = {
-    ads: new WeakSet(),
-    clutter: new WeakSet()
-  };
+  let faviconGuardObserver;
+  let faviconGuardQueued = false;
+  const countedBlockedElements = { ads: new WeakSet(), clutter: new WeakSet() };
+  const countedBlockedKeys = { ads: new Set(), clutter: new Set() };
+  let pendingHidden = null;
+  const TWEET = 'article[data-testid="tweet"]';
+  const CELL = '[data-testid="cellInnerDiv"]';
+  const OWN_UI = '#cleanbird-settings, #cleanbird-settings-button, #cleanbird-post-back-overlay, [data-cleanbird-menu-item="true"]';
   let styleNode;
   let panel;
   let settingsButton;
@@ -221,10 +323,25 @@
     renderBlockedCounts();
   }
 
-  function recordBlockedElement(type, element) {
+  function recordBlockedElement(type, element, reason = '') {
     const seen = countedBlockedElements[type];
-    if (!seen || !element || seen.has(element)) return;
-    seen.add(element);
+    const keys = countedBlockedKeys[type];
+    if (!seen || !element || element.closest(OWN_UI)) return;
+    const article = element.closest(TWEET) || (element.matches(CELL) ? element.querySelector(TWEET) : null);
+    const postId = article && getPostId(article);
+    const control = reason || element.getAttribute('data-testid') || element.getAttribute('href') ||
+      element.getAttribute('aria-label') || normalizedText(element).slice(0, 100);
+    const key = type === 'ads' ? (postId ? `ad:${postId}` : '') :
+      (control ? `${postId || (element.closest('header, [role="menu"]') ? 'navigation' : location.pathname)}:${control.toLowerCase()}` : '');
+    if (key) {
+      if (keys.has(key)) return;
+      // Bound memory use on very long browsing sessions.
+      if (keys.size >= 12000) keys.delete(keys.values().next().value);
+      keys.add(key);
+    } else {
+      if (seen.has(element)) return;
+      seen.add(element);
+    }
     recordBlocked(type);
   }
 
@@ -238,7 +355,8 @@
     if (!panel) return;
     for (const type of BLOCK_COUNTER_TYPES) {
       const output = panel.querySelector(`[data-blocked-count="${type}"]`);
-      if (output) output.textContent = blockedCounts[type].toLocaleString();
+      const value = blockedCounts[type].toLocaleString();
+      if (output && output.textContent !== value) output.textContent = value;
     }
   }
 
@@ -395,19 +513,58 @@
         display: none !important;
       }
 
+      html[data-cleanbird-dontUseChirpFont] body,
+      html[data-cleanbird-dontUseChirpFont] button,
+      html[data-cleanbird-dontUseChirpFont] input,
+      html[data-cleanbird-dontUseChirpFont] textarea {
+        font-family: Arial, Helvetica, sans-serif !important;
+      }
+
+      html[data-cleanbird-disableTweetTextFormatting] article[data-testid="tweet"] [data-testid="tweetText"] b,
+      html[data-cleanbird-disableTweetTextFormatting] article[data-testid="tweet"] [data-testid="tweetText"] strong,
+      html[data-cleanbird-disableTweetTextFormatting] article[data-testid="tweet"] [data-testid="tweetText"] i,
+      html[data-cleanbird-disableTweetTextFormatting] article[data-testid="tweet"] [data-testid="tweetText"] em {
+        font-style: normal !important;
+        font-weight: inherit !important;
+      }
+
+      html[data-cleanbird-normalDropdownFont] [role="menu"],
+      html[data-cleanbird-normalDropdownFont] [role="menuitem"] {
+        font-weight: 400 !important;
+      }
+
+      html[data-cleanbird-hideComposeButton] [data-testid="SideNav_NewTweet_Button"] {
+        display: none !important;
+      }
+
+      html[data-cleanbird-hideAccountSwitcher] [data-testid="SideNav_AccountSwitcher_Button"] {
+        display: none !important;
+      }
+
+      html[data-cleanbird-hideEditImage] [data-testid*="edit" i][aria-label*="image" i],
+      html[data-cleanbird-hideEditImage] button[aria-label*="edit image" i] {
+        display: none !important;
+      }
+
+      html[data-cleanbird-hideBookmarkButton] article[data-testid="tweet"] [data-testid="bookmark"],
+      html[data-cleanbird-hideShareButton] article[data-testid="tweet"] [data-testid="share"] {
+        display: none !important;
+      }
+
       html[data-cleanbird-hideGrok] [data-testid="GrokDrawer"],
       html[data-cleanbird-hideGrok] button[aria-label="Grok" i],
       html[data-cleanbird-hideGrok] header[role="banner"] [data-testid*="grok" i],
       html[data-cleanbird-hideGrok] header[role="banner"] a[href^="/i/grok"],
-      html[data-cleanbird-hideGrok] header[role="banner"] a[href^="/grok"] {
+      html[data-cleanbird-hideGrok] header[role="banner"] a[href="/grok"],
+      html[data-cleanbird-hideGrok] header[role="banner"] a[href^="/grok/"] {
         display: none !important;
       }
 
       html[data-cleanbird-hideChat] [data-testid="DMDrawer"],
       html[data-cleanbird-hideChat] [data-testid*="chat-drawer" i],
       html[data-cleanbird-hideChat] button[aria-label="Chat" i],
-      html[data-cleanbird-hideChat] a[href="/i/chat"],
-      html[data-cleanbird-hideChat] a[href="/messages"] {
+      html[data-cleanbird-hideChat] header[role="banner"] a[href="/i/chat"],
+      html[data-cleanbird-hideChat] header[role="banner"] a[href="/messages"] {
         display: none !important;
       }
 
@@ -689,6 +846,7 @@
         transition-duration: .001ms !important;
       }
 
+      [data-cleanbird-count-hidden="true"],
       [data-cleanbird-hidden="true"] {
         display: none !important;
       }
@@ -1079,6 +1237,23 @@
         cursor: default;
       }
 
+      #cleanbird-settings .cleanbird-option-group {
+        margin: 10px 18px 0;
+        padding: 8px 10px 10px;
+        border: 1px solid rgba(255,255,255,.09);
+        border-radius: 12px;
+        background: rgba(255,255,255,.018);
+      }
+
+      #cleanbird-settings .cleanbird-option-group > h3 {
+        margin: 2px 4px 7px;
+        color: #8b98a5;
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+      }
+
       #cleanbird-settings label {
         display: flex;
         align-items: center;
@@ -1135,7 +1310,7 @@
       panel.innerHTML = `
         <section class="cleanbird-card" role="dialog" aria-modal="true" aria-label="Cleanbird settings">
           <header class="cleanbird-head">
-            <div><h2>Cleanbird settings</h2><p>Choose what X gets to show you.</p></div>
+            <div><h2>Cleanbird settings</h2><p>Choose what X gets to show you. <strong>v1.6.1 test 1</strong></p></div>
             <div class="cleanbird-actions">
               <button type="button" data-action="reset">Reset</button>
               <button type="button" data-action="close">Done</button>
@@ -1145,7 +1320,7 @@
             <div class="cleanbird-blocked-head">
               <div>
                 <strong>Blocked by Cleanbird</strong>
-                <span>Totals since the last reset.</span>
+                <span>Totals since the last reset; repeated controls are deduplicated per page.</span>
               </div>
               <button type="button" data-action="reset-blocked-counts">Reset</button>
             </div>
@@ -1179,15 +1354,46 @@
         </section>`;
 
       const options = panel.querySelector('.cleanbird-options');
-      for (const [key, label] of Object.entries(LABELS)) {
-        const row = document.createElement('label');
-        const text = document.createElement('span');
-        const input = document.createElement('input');
-        text.textContent = label;
-        input.type = 'checkbox';
-        input.dataset.setting = key;
-        row.append(text, input);
-        options.appendChild(row);
+      const renderedKeys = new Set();
+      for (const group of OPTION_GROUPS) {
+        const section = document.createElement('section');
+        section.className = 'cleanbird-option-group';
+        const heading = document.createElement('h3');
+        heading.textContent = group.title;
+        section.appendChild(heading);
+        for (const key of group.keys) {
+          const label = LABELS[key];
+          if (!label) continue;
+          renderedKeys.add(key);
+          const row = document.createElement('label');
+          const text = document.createElement('span');
+          const input = document.createElement('input');
+          text.textContent = label;
+          input.type = 'checkbox';
+          input.dataset.setting = key;
+          row.append(text, input);
+          section.appendChild(row);
+        }
+        options.appendChild(section);
+      }
+      const ungrouped = Object.keys(LABELS).filter(key => !renderedKeys.has(key));
+      if (ungrouped.length) {
+        const section = document.createElement('section');
+        section.className = 'cleanbird-option-group';
+        const heading = document.createElement('h3');
+        heading.textContent = 'Other';
+        section.appendChild(heading);
+        for (const key of ungrouped) {
+          const row = document.createElement('label');
+          const text = document.createElement('span');
+          const input = document.createElement('input');
+          text.textContent = LABELS[key];
+          input.type = 'checkbox';
+          input.dataset.setting = key;
+          row.append(text, input);
+          section.appendChild(row);
+        }
+        options.appendChild(section);
       }
 
       const appearanceList = panel.querySelector('.cleanbird-appearance-list');
@@ -1246,6 +1452,7 @@
 
   function openPanel() {
     ensureControls();
+    if (!panel) return;
     for (const input of panel.querySelectorAll('input[data-setting]')) {
       input.checked = Boolean(settings[input.dataset.setting]);
     }
@@ -1457,6 +1664,81 @@
     }
   }
 
+  function ensureCustomFavicon() {
+    const source = customImages.favicon;
+    const head = document.head || document.querySelector('head');
+
+    if (!head) return;
+
+    const managedIds = [
+      'cleanbird-custom-favicon',
+      'cleanbird-custom-favicon-shortcut'
+    ];
+
+    if (!source) {
+      for (const id of managedIds) {
+        document.getElementById(id)?.remove();
+      }
+      return;
+    }
+
+    const ensureLink = (id, rel) => {
+      let link = document.getElementById(id);
+      if (!link) {
+        link = document.createElement('link');
+        link.id = id;
+        head.appendChild(link);
+      }
+      if (link.getAttribute('rel') !== rel) link.setAttribute('rel', rel);
+      if (link.getAttribute('href') !== source) link.setAttribute('href', source);
+      link.dataset.cleanbirdFavicon = 'true';
+      return link;
+    };
+
+    ensureLink('cleanbird-custom-favicon', 'icon');
+    ensureLink('cleanbird-custom-favicon-shortcut', 'shortcut icon');
+
+    // X can rewrite favicon nodes during SPA navigation. Keep every active
+    // icon link pointed at the selected Cleanbird image instead of letting X
+    // win later in the page lifecycle.
+    for (const link of head.querySelectorAll(
+      'link[rel~="icon"], link[rel="shortcut icon"]'
+    )) {
+      if (link.getAttribute('href') !== source) {
+        link.setAttribute('href', source);
+      }
+    }
+  }
+
+  function queueFaviconGuard() {
+    if (faviconGuardQueued) return;
+    faviconGuardQueued = true;
+    requestAnimationFrame(() => {
+      faviconGuardQueued = false;
+      ensureCustomFavicon();
+    });
+  }
+
+  function installFaviconGuard() {
+    const head = document.head || document.querySelector('head');
+    if (!head || faviconGuardObserver) return;
+
+    faviconGuardObserver = new MutationObserver(queueFaviconGuard);
+    faviconGuardObserver.observe(head, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['href', 'rel']
+    });
+
+    window.addEventListener('popstate', queueFaviconGuard);
+    window.addEventListener('hashchange', queueFaviconGuard);
+    window.addEventListener('pageshow', queueFaviconGuard);
+
+    setInterval(queueFaviconGuard, 2500);
+    queueFaviconGuard();
+  }
+
   function applyCustomAppearance() {
     const root = document.documentElement;
     const headerLogo = customImages.headerLogo;
@@ -1467,19 +1749,7 @@
       root.style.removeProperty('--cleanbird-custom-header-logo');
     }
 
-    let favicon = document.querySelector('link#cleanbird-custom-favicon');
-    if (customImages.favicon) {
-      if (!favicon) {
-        favicon = document.createElement('link');
-        favicon.id = 'cleanbird-custom-favicon';
-        favicon.rel = 'icon';
-        (document.head || root).appendChild(favicon);
-      }
-      favicon.href = customImages.favicon;
-    } else {
-      favicon?.remove();
-    }
-
+    ensureCustomFavicon();
     updateQuickButtonIcon();
   }
 
@@ -1497,7 +1767,7 @@
 
   function refreshCustomMenuItem() {
     for (const item of document.querySelectorAll('[data-cleanbird-menu-item="true"]')) item.remove();
-    updateMoreMenu();
+    queueScan();
   }
 
   function resetSettings() {
@@ -1512,15 +1782,60 @@
   }
 
   function hideElement(element) {
-    if (element && !element.closest('#cleanbird-settings')) {
-      element.dataset.cleanbirdHidden = 'true';
-    }
+    if (!element || element.closest(OWN_UI) || element.matches('html, body, main, [role="main"], [data-testid="primaryColumn"], [role="tablist"]')) return;
+    if (element.querySelector('main, [data-testid="primaryColumn"], [role="tablist"]')) return;
+    if (pendingHidden) pendingHidden.add(element);
+    else if (element.dataset.cleanbirdHidden !== 'true') element.dataset.cleanbirdHidden = 'true';
   }
 
   function showElement(element) {
-    if (element && element.dataset.cleanbirdHidden === 'true') {
-      delete element.dataset.cleanbirdHidden;
+    // Every active rule contributes to the same scan. One rule must not undo another.
+    if (!pendingHidden && element?.dataset.cleanbirdHidden === 'true') delete element.dataset.cleanbirdHidden;
+  }
+
+  function commitHidden() {
+    const active = pendingHidden;
+    pendingHidden = null;
+    for (const old of document.querySelectorAll('[data-cleanbird-hidden="true"]')) {
+      if (!active.has(old)) delete old.dataset.cleanbirdHidden;
     }
+    for (const element of active) {
+      if (element.isConnected && element.dataset.cleanbirdHidden !== 'true') element.dataset.cleanbirdHidden = 'true';
+    }
+  }
+
+  function ownPostHeader(article) {
+    return [...article.querySelectorAll('[data-testid="User-Name"]')].find(node =>
+      node.closest(TWEET) === article && !node.closest('[data-testid="quoteTweet"], [data-testid="card.wrapper"]')) || null;
+  }
+
+  function getPostId(article) {
+    const header = ownPostHeader(article);
+    const link = header && [...header.querySelectorAll('a[href*="/status/"]')].find(a => /\/status\/\d+/.test(a.getAttribute('href') || ''));
+    const timeLink = [...article.querySelectorAll('time')].find(t => t.closest(TWEET) === article && !t.closest('[data-testid="quoteTweet"], [data-testid="card.wrapper"]'))?.closest('a[href]');
+    return (link?.getAttribute('href') || timeLink?.getAttribute('href') || '').match(/\/status\/(\d+)/)?.[1] || '';
+  }
+
+  function postRow(article) {
+    const cell = article.closest(CELL);
+    if (cell && cell.querySelectorAll(TWEET).length === 1 && !cell.querySelector('[role="tablist"], [data-testid="tweetTextarea_0"]')) return cell;
+    return article;
+  }
+
+  function hidePost(article) {
+    // Let X keep the virtualized row node; collapse the row through CSS, never remove it.
+    hideElement(postRow(article));
+  }
+
+  function moduleLabel(cell) {
+    if (cell.querySelector(`${TWEET}, [data-testid="tweetTextarea_0"], [role="tablist"]`)) return '';
+    const heading = cell.querySelector('h1, h2, h3, [role="heading"]');
+    return normalizedText(heading || cell);
+  }
+
+  function isComposerBoundary(node, primary) {
+    return !node || node === primary || node.matches('main, [role="main"], [data-testid="primaryColumn"], [role="tablist"], [role="dialog"], [aria-modal="true"]') ||
+      Boolean(node.querySelector(`${TWEET}, [role="tablist"], [data-testid="cellInnerDiv"], [role="region"], [aria-label^="Timeline:"]`));
   }
 
   function normalizedText(element) {
@@ -1570,44 +1885,48 @@
   }
 
   function updatePremiumNags() {
+    const activeNags = new Set();
+
+    if (settings.hidePremium) {
+      const primary = document.querySelector('main [data-testid="primaryColumn"]');
+      if (primary) {
+        const markers = [...primary.querySelectorAll(
+          'span, strong, button, [role="button"], a, [role="link"]'
+        )].filter(element => {
+          if (element.closest(`${TWEET}, ${OWN_UI}`)) return false;
+          const text = normalizedText(element);
+          return text === 'get verified' ||
+            text.includes('verified yet') ||
+            text.includes('access your post analytics') ||
+            text.includes('unlock advanced analytics with x premium');
+        });
+
+        for (const marker of markers) {
+          let node = marker.parentElement;
+          while (node && node !== primary && !isComposerBoundary(node, primary)) {
+            const text = normalizedText(node);
+            const hasVerificationCopy = text.includes('verified yet') &&
+              text.includes('get verified');
+            const hasAnalyticsCopy = text.includes('access your post analytics') &&
+              text.includes('unlock advanced analytics') &&
+              text.includes('x premium');
+            if (hasVerificationCopy || hasAnalyticsCopy) {
+              node.dataset.cleanbirdPremiumNag = 'true';
+              activeNags.add(node);
+              recordBlockedElement('clutter', node);
+              hideElement(node);
+              break;
+            }
+            node = node.parentElement;
+          }
+        }
+      }
+    }
+
     for (const oldNag of document.querySelectorAll('[data-cleanbird-premium-nag="true"]')) {
+      if (activeNags.has(oldNag)) continue;
       showElement(oldNag);
       delete oldNag.dataset.cleanbirdPremiumNag;
-    }
-    if (!settings.hidePremium) return;
-
-    const primary = document.querySelector('main [data-testid="primaryColumn"]');
-    if (!primary) return;
-    const markers = [...primary.querySelectorAll('span, strong, button, [role="button"]')].filter(element => {
-      const text = normalizedText(element);
-      return text === 'get verified' || (text.includes('verified yet') && (
-        text.includes("you aren't") || text.includes('you arent') ||
-        text.includes('you aren’t') || text.includes('you are not')
-      ));
-    });
-
-    for (const marker of markers) {
-      let node = marker.parentElement;
-      while (node && node !== primary) {
-        const text = normalizedText(node);
-        const controls = [...node.querySelectorAll('button, [role="button"]')];
-        const hasVerificationCopy = text.includes('verified yet') &&
-          text.includes('get verified') && text.includes('stand out');
-        const hasGetVerifiedControl = controls.some(control => normalizedText(control) === 'get verified');
-        const hasCloseControl = controls.some(control => {
-          const label = `${control.getAttribute('aria-label') || ''} ${control.getAttribute('title') || ''}`
-            .trim()
-            .toLowerCase();
-          return label.includes('close') || label.includes('dismiss') || normalizedText(control) === '×';
-        });
-        if (hasVerificationCopy && (hasCloseControl || hasGetVerifiedControl)) {
-          node.dataset.cleanbirdPremiumNag = 'true';
-          recordBlockedElement('clutter', node);
-          hideElement(node);
-          break;
-        }
-        node = node.parentElement;
-      }
     }
   }
 
@@ -1844,16 +2163,224 @@
     });
   }
 
+  function setManagedVisibility(selector, settingKey, attributeName) {
+    const active = new Set();
+    if (settings[settingKey]) {
+      for (const element of document.querySelectorAll(selector)) {
+        element.dataset[attributeName] = 'true';
+        active.add(element);
+        recordBlockedElement('clutter', element);
+        hideElement(element);
+      }
+    }
+    const cssAttr = attributeName.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`);
+    for (const old of document.querySelectorAll(`[data-${cssAttr}=\"true\"]`)) {
+      if (active.has(old)) continue;
+      showElement(old);
+      delete old.dataset[attributeName];
+    }
+  }
+
+  function updateImportedTimelineControls() {
+    // Home tab controls
+    if (location.pathname === '/home') {
+      for (const tab of document.querySelectorAll('[role="tab"]')) {
+        const text = normalizeTabKey(tabLabel(tab));
+        if (text === 'for you') {
+          if (settings.hideForYouTab) {
+            tab.dataset.cleanbirdForYouTab = 'true';
+            const wrapper = tab.closest('[role="presentation"]');
+            hideElement(wrapper && wrapper.querySelectorAll('[role="tab"]').length === 1 ? wrapper : tab);
+          } else if (tab.dataset.cleanbirdForYouTab === 'true' || tab.closest('[data-cleanbird-for-you-tab="true"]')) {
+            showElement(tab.closest('[role="presentation"]') || tab);
+            delete tab.dataset.cleanbirdForYouTab;
+          }
+        }
+      }
+    }
+
+    // "See new posts/tweets" floating controls
+    for (const old of document.querySelectorAll('[data-cleanbird-see-new="true"]')) {
+      showElement(old); delete old.dataset.cleanbirdSeeNew;
+    }
+    if (settings.hideSeeNewPosts) {
+      for (const el of document.querySelectorAll('button, [role="button"]')) {
+        const text = normalizedText(el);
+        if (text === 'see new posts' || text === 'see new tweets') {
+          el.dataset.cleanbirdSeeNew = 'true'; hideElement(el);
+        }
+      }
+    }
+
+    // Inline timeline prompts and algorithmic suggestion modules
+    const promptPhrases = [
+      'turn on notifications', 'subscribe to premium', 'get verified', 'follow some topics',
+      'find people you know', 'who to follow', 'topics to follow'
+    ];
+    for (const cell of document.querySelectorAll('[data-testid="cellInnerDiv"]')) {
+      if (cell.dataset.cleanbirdImportedPrompt === 'true' || cell.dataset.cleanbirdImportedDiscover === 'true') {
+        showElement(cell);
+        delete cell.dataset.cleanbirdImportedPrompt;
+        delete cell.dataset.cleanbirdImportedDiscover;
+      }
+      const text = moduleLabel(cell);
+      const hidePrompt = settings.hideInlinePrompts && promptPhrases.some(p => text.startsWith(p));
+      const hideDiscover = (settings.hideDiscoverMore && (text.startsWith('discover more') || text.startsWith('you might like'))) ||
+        (settings.hideMoreFromAuthor && text.startsWith('more from this author'));
+      if (hidePrompt || hideDiscover) {
+        if (hidePrompt) cell.dataset.cleanbirdImportedPrompt = 'true';
+        if (hideDiscover) cell.dataset.cleanbirdImportedDiscover = 'true';
+        recordBlockedElement('clutter', cell, `suggestion:${text.slice(0, 100)}`);
+        hideElement(cell);
+      }
+    }
+
+    // Explore/Search cleanup
+    const onExplore = location.pathname.startsWith('/explore');
+    for (const cell of document.querySelectorAll('[data-cleanbird-explore-content="true"]')) {
+      showElement(cell); delete cell.dataset.cleanbirdExploreContent;
+    }
+    if (settings.hideExploreContents && onExplore) {
+      const primary = document.querySelector('main [data-testid="primaryColumn"]');
+      for (const cell of primary?.querySelectorAll('[data-testid="cellInnerDiv"]') || []) {
+        cell.dataset.cleanbirdExploreContent = 'true';
+        hideElement(cell);
+      }
+    }
+
+    if (settings.hideSearchSuggestions && location.pathname.startsWith('/search')) {
+      for (const cell of document.querySelectorAll('[data-testid="cellInnerDiv"]')) {
+        const text = moduleLabel(cell);
+        if (text.startsWith('people to follow') || text.startsWith('you might like') || text.startsWith('topics')) {
+          cell.dataset.cleanbirdImportedDiscover = 'true';
+          hideElement(cell);
+        }
+      }
+    }
+
+    // Grok-authored posts and profile reposts
+    for (const article of document.querySelectorAll('article[data-testid="tweet"]')) {
+      if (article.dataset.cleanbirdGrokPost === 'true' || article.dataset.cleanbirdProfileRetweet === 'true') {
+        showElement(article);
+        delete article.dataset.cleanbirdGrokPost;
+        delete article.dataset.cleanbirdProfileRetweet;
+      }
+      if (settings.hideGrokPosts) {
+        const header = ownPostHeader(article);
+        const authorLinks = [...(header?.querySelectorAll('a[href]') || [])];
+        if (authorLinks.some(a => /^\/grok\/?$/i.test(a.getAttribute('href') || ''))) {
+          article.dataset.cleanbirdGrokPost = 'true';
+          recordBlockedElement('clutter', article, 'grok-authored-post');
+          hidePost(article);
+          continue;
+        }
+      }
+      if (settings.hideProfileRetweets && /^\/[^/]+\/?$/.test(location.pathname) && location.pathname !== '/home') {
+        const social = normalizedText(article.querySelector('[data-testid="socialContext"]'));
+        if (/\breposted\b|\bretweeted\b/.test(social)) {
+          article.dataset.cleanbirdProfileRetweet = 'true';
+          hidePost(article);
+        }
+      }
+    }
+  }
+
+  function updateImportedUiControls() {
+    setManagedVisibility('[data-testid="SideNav_AccountSwitcher_Button"]', 'hideAccountSwitcher', 'cleanbirdImportedAccountSwitcher');
+    setManagedVisibility('[data-testid="SideNav_NewTweet_Button"]', 'hideComposeButton', 'cleanbirdImportedCompose');
+
+    // Timeline composer on Home (leave modal composers alone)
+    for (const old of document.querySelectorAll('[data-cleanbird-timeline-composer="true"]')) {
+      showElement(old); delete old.dataset.cleanbirdTimelineComposer;
+    }
+    if (settings.hideTimelineComposer && location.pathname === '/home') {
+      const primary = document.querySelector('main [data-testid="primaryColumn"]');
+      for (const input of primary?.querySelectorAll('[data-testid="tweetTextarea_0"], [contenteditable="true"][role="textbox"]') || []) {
+        if (input.closest(`${TWEET}, [role="dialog"], [aria-modal="true"]`)) continue;
+        // Locate the smallest composer-only wrapper using structure, not current height.
+        // A hidden composer has zero height; never use that to climb toward the feed.
+        let block = input.parentElement;
+        for (let depth = 0; depth < 12 && !isComposerBoundary(block, primary); depth++, block = block.parentElement) {
+          if (!block.querySelector('[data-testid="tweetButtonInline"], [data-testid="tweetButton"], [data-testid="toolBar"]')) continue;
+          block.dataset.cleanbirdTimelineComposer = 'true';
+          hideElement(block);
+          break;
+        }
+      }
+    }
+
+    // Verified tabs
+    for (const tab of document.querySelectorAll('[role="tab"]')) {
+      if (tab.dataset.cleanbirdVerifiedTab === 'true') { showElement(tab); delete tab.dataset.cleanbirdVerifiedTab; }
+      if (settings.hideVerifiedTabs && normalizedText(tab) === 'verified') {
+        tab.dataset.cleanbirdVerifiedTab = 'true'; hideElement(tab);
+      }
+    }
+
+    // Hide specific nav/menu items by stable labels when hrefs are unavailable.
+    const labelSettings = [
+      ['hideListsNav', ['lists']], ['hideHistoryNav', ['history']], ['hideCreatorStudioNav', ['creator studio']],
+      ['hideAdsNav', ['ads']], ['hideSpacesNav', ['create your space']], ['hideSubscriptions', ['subscriptions']]
+    ];
+    for (const root of document.querySelectorAll('header[role="banner"], [role="menu"]')) {
+      for (const item of root.querySelectorAll('a, [role="menuitem"], [role="link"]')) {
+        const text = normalizedText(item);
+        if (item.dataset.cleanbirdImportedMenu === 'true') { showElement(item); delete item.dataset.cleanbirdImportedMenu; }
+        for (const [key, labels] of labelSettings) {
+          if (settings[key] && labels.includes(text)) {
+            item.dataset.cleanbirdImportedMenu = 'true'; hideElement(item); break;
+          }
+        }
+      }
+    }
+
+    // Edit image controls without relying on generated classes.
+    for (const old of document.querySelectorAll('[data-cleanbird-edit-image="true"]')) {
+      showElement(old); delete old.dataset.cleanbirdEditImage;
+    }
+    if (settings.hideEditImage) {
+      for (const el of document.querySelectorAll('button, [role="button"]')) {
+        if (normalizedText(el) === 'edit image' || (el.getAttribute('aria-label') || '').toLowerCase().includes('edit image')) {
+          el.dataset.cleanbirdEditImage = 'true'; hideElement(el);
+        }
+      }
+    }
+  }
+
+  function updateImportedMetricControls() {
+    const definitions = [
+      ['reply', 'hideReplyCounts'], ['retweet', 'hideRepostCounts'], ['unretweet', 'hideRepostCounts'],
+      ['like', 'hideLikeCounts'], ['unlike', 'hideLikeCounts'], ['bookmark', 'hideBookmarkCounts'], ['removeBookmark', 'hideBookmarkCounts']
+    ];
+    const active = new Set();
+    for (const [testId, key] of definitions) {
+      if (!settings[key]) continue;
+      for (const control of document.querySelectorAll(`${TWEET} [data-testid="${testId}"]`)) {
+        for (const span of control.querySelectorAll('span')) {
+          if (/^(?:\d[\d,.]*|\d+(?:\.\d+)?[KMB])$/i.test((span.textContent || '').trim()) && !span.querySelector('svg')) {
+            active.add(span);
+          }
+        }
+      }
+    }
+    for (const old of document.querySelectorAll('[data-cleanbird-count-hidden]')) {
+      if (!active.has(old)) old.removeAttribute('data-cleanbird-count-hidden');
+    }
+    for (const span of active) if (!span.hasAttribute('data-cleanbird-count-hidden')) span.setAttribute('data-cleanbird-count-hidden', 'true');
+  }
+
   function updateNavigation() {
     const header = document.querySelector('header[role="banner"]');
     if (!header) return;
     for (const [key, paths] of Object.entries(NAV_RULES)) {
       for (const path of paths) {
         for (const link of header.querySelectorAll(`a[href^="${path}"]`)) {
+          const href = link.getAttribute('href') || '';
+          if (href !== path && !href.startsWith(path + '/') && !href.startsWith(path + '?')) continue;
           const item = link.closest('nav a, header a') || link;
           if (settings[key]) {
             if (key === 'hideGrok' || key === 'hideChat' || key === 'hidePremium') {
-              recordBlockedElement('clutter', item);
+              recordBlockedElement('clutter', item, key === 'hideGrok' ? 'grok-control' : key === 'hideChat' ? 'chat-control' : 'premium-control');
             }
             hideElement(item);
           } else {
@@ -1881,6 +2408,26 @@
             item.dataset.cleanbirdPremiumMenu = 'true';
             recordBlockedElement('clutter', item);
             hideElement(item);
+          }
+        }
+      }
+
+      const importedMenuRules = [
+        ['hideListsNav', ['lists']],
+        ['hideHistoryNav', ['history']],
+        ['hideCreatorStudioNav', ['creator studio']],
+        ['hideAdsNav', ['ads']],
+        ['hideSpacesNav', ['create your space']],
+        ['hideSubscriptions', ['subscriptions']]
+      ];
+      for (const item of items) {
+        const row = item.closest('[role="menuitem"]') || item;
+        const text = normalizedText(row);
+        for (const [key, labels] of importedMenuRules) {
+          if (settings[key] && labels.includes(text)) {
+            row.dataset.cleanbirdImportedMenu = 'true';
+            hideElement(row);
+            break;
           }
         }
       }
@@ -1929,25 +2476,33 @@
   }
 
   function updatePromotedPosts() {
-    if (!settings.hideAds) {
-      for (const node of document.querySelectorAll('[data-cleanbird-ad="true"]')) {
-        delete node.dataset.cleanbirdHidden;
-        delete node.dataset.cleanbirdAd;
-      }
-      return;
-    }
-
-    for (const article of document.querySelectorAll('article[data-testid="tweet"]')) {
-      const labels = [...article.querySelectorAll('span')]
-        .map(span => (span.textContent || '').trim().toLowerCase())
-        .filter(Boolean);
-      const hasPromotedIndicator = Boolean(article.querySelector('[data-testid*="promoted" i]')) ||
-        labels.some(label => label === 'promoted' || label === 'sponsored' || label === 'ad');
-      if (hasPromotedIndicator) {
-        article.dataset.cleanbirdAd = 'true';
+    const active = new Set();
+    if (settings.hideAds) {
+      for (const article of document.querySelectorAll(TWEET)) {
+        // A standalone post must remain accessible even if it was promoted in a feed.
+        const currentId = location.pathname.match(/\/status\/(\d+)/)?.[1];
+        if (currentId && getPostId(article) === currentId) continue;
+        if (currentId && !getPostId(article)) continue;
+        const row = postRow(article);
+        const isContent = node => Boolean(node.closest('[data-testid="tweetText"], [data-testid="quoteTweet"], [data-testid="card.wrapper"], [data-testid="tweetPhoto"], [role="group"]'));
+        const explicit = [...row.querySelectorAll('[data-testid="placementTracking"], [data-testid="promotedIndicator" i], [data-testid="promotedLabel" i], [data-testid="adBadge" i], [data-testid="adLabel" i]')]
+          .some(node => !isContent(node) && (!node.closest(TWEET) || node.closest(TWEET) === article));
+        const badge = [...row.querySelectorAll('span, [aria-label]')].some(node => {
+          if (isContent(node) || node.querySelector('span, article, a, svg') || (node.closest(TWEET) && node.closest(TWEET) !== article)) return false;
+          if (node.closest('a[href]')) return false;
+          const label = normalizedText(node);
+          const aria = (node.getAttribute('aria-label') || '').trim().toLowerCase();
+          return /^(ad|promoted|sponsored|advertisement)$/.test(label) || /^(ad|promoted|sponsored|advertisement)$/.test(aria);
+        });
+        if (!explicit && !badge) continue;
+        active.add(row);
+        row.dataset.cleanbirdAd = 'true';
         recordBlockedElement('ads', article);
-        hideElement(article);
+        hidePost(article);
       }
+    }
+    for (const old of document.querySelectorAll('[data-cleanbird-ad="true"]')) {
+      if (!active.has(old)) delete old.dataset.cleanbirdAd;
     }
   }
 
@@ -1961,9 +2516,10 @@
         showElement(cell);
         delete cell.dataset.cleanbirdSuggestion;
       }
-      const text = (cell.textContent || '').trim().toLowerCase();
+      const text = moduleLabel(cell);
       if (phrases.some(phrase => text.startsWith(phrase))) {
         cell.dataset.cleanbirdSuggestion = 'true';
+        recordBlockedElement('clutter', cell, `suggestion:${text.slice(0, 100)}`);
         hideElement(cell);
       }
     }
@@ -2079,30 +2635,38 @@
   }
 
   function updateFloatingClutter() {
-    for (const oldItem of document.querySelectorAll('[data-cleanbird-floating-clutter="true"]')) {
-      showElement(oldItem);
-      delete oldItem.dataset.cleanbirdFloatingClutter;
-    }
-
-    const candidates = document.querySelectorAll('[data-testid], button[aria-label], a[href]');
+    const active = new Set();
+    const candidates = document.querySelectorAll('[data-testid*="grok" i], [data-testid="DMDrawer" i], [data-testid*="chat-drawer" i], [aria-label*="grok" i], [aria-label="chat" i], header a[href], [role="menu"] a[href]');
     for (const item of candidates) {
+      if (item.closest(OWN_UI) || item.closest('[data-testid="tweetText"], [data-testid="User-Name"], [data-testid="quoteTweet"], [data-testid="card.wrapper"]')) continue;
       const testId = (item.getAttribute('data-testid') || '').toLowerCase();
       const aria = (item.getAttribute('aria-label') || '').toLowerCase();
       const href = (item.getAttribute('href') || '').toLowerCase();
-      const isTranslateControl = testId.includes('translate') || aria.includes('translate') ||
-        normalizedText(item).includes('translate');
+      const article = item.closest(TWEET);
+      const isControl = item.matches('button, a, [role="button"], [role="menuitem"], [role="link"]');
+      const control = item.closest('button, [role="button"], [role="menuitem"], a[href]') || item;
+      const isTranslateControl = /translat/.test(`${testId} ${aria} ${normalizedText(control)}`);
+      const isNav = Boolean(item.closest('header[role="banner"], [role="menu"]'));
       const isGrok = settings.hideGrok && !isTranslateControl && (
-        testId.includes('grok') || aria.includes('grok') || href.includes('/grok')
+        (!article && /^(grokdrawer|grok-drawer)$/.test(testId)) ||
+        ((isControl || control !== item) && (/grok/.test(testId) || /grok/.test(aria))) ||
+        (isNav && /^\/(?:i\/)?grok(?:[/?#]|$)/.test(href))
       );
-      const isChat = settings.hideChat && (
+      const isChat = settings.hideChat && !article && (
         testId === 'dmdrawer' || testId.includes('chat-drawer') ||
-        aria === 'chat' || href === '/i/chat' || href === '/messages'
+        (isControl && aria === 'chat') || (isNav && (href === '/i/chat' || href === '/messages'))
       );
-      if (isGrok || isChat) {
-        item.dataset.cleanbirdFloatingClutter = 'true';
-        recordBlockedElement('clutter', item);
-        hideElement(item);
-      }
+      if (!isGrok && !isChat) continue;
+      const target = (isControl || control !== item) ? control : item;
+      if (target.matches(TWEET) || target.querySelector(TWEET) || target.closest(OWN_UI)) continue;
+      if (active.has(target)) continue;
+      active.add(target);
+      target.dataset.cleanbirdFloatingClutter = 'true';
+      recordBlockedElement('clutter', target, isGrok ? 'grok-control' : 'chat-control');
+      hideElement(target);
+    }
+    for (const old of document.querySelectorAll('[data-cleanbird-floating-clutter="true"]')) {
+      if (!active.has(old)) delete old.dataset.cleanbirdFloatingClutter;
     }
   }
 
@@ -2270,6 +2834,16 @@
     root.style.setProperty('--cleanbird-main-width', `${Math.round(mainWidth)}px`);
   }
 
+  function tabLabel(tab) {
+    const aria = (tab.getAttribute('aria-label') || '').trim();
+    const leaves = [...tab.querySelectorAll('span')].filter(span => !span.querySelector('span'))
+      .map(span => (span.textContent || '').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (leaves.length > 1 && leaves.every(value => value === leaves[0])) return leaves[0];
+    const raw = String(tab.textContent || '').replace(/\s+/g, ' ').trim();
+    if (aria && (!raw || raw === aria + aria || raw === aria + ' ' + aria)) return aria;
+    return raw || aria;
+  }
+
   function normalizeTabKey(value) {
     return String(value || '').replace(/\s+/g, ' ').trim().toLowerCase();
   }
@@ -2277,11 +2851,13 @@
   function getHomeTabState() {
     if (location.pathname !== '/home') return null;
 
-    const groups = [...document.querySelectorAll('[role="tablist"]')]
+    const primary = document.querySelector('main [data-testid="primaryColumn"]');
+    if (!primary) return null;
+    const groups = [...primary.querySelectorAll('[role="tablist"]')]
       .map(container => {
         const tabs = [...container.querySelectorAll('[role="tab"]')]
-          .filter(tab => normalizeTabKey(tab.textContent));
-        const keys = tabs.map(tab => normalizeTabKey(tab.textContent));
+          .filter(tab => normalizeTabKey(tabLabel(tab)));
+        const keys = tabs.map(tab => normalizeTabKey(tabLabel(tab)));
         const score = tabs.length +
           (keys.includes('following') ? 100 : 0) +
           (keys.includes('for you') ? 100 : 0);
@@ -2294,8 +2870,8 @@
     let tabs = groups[0]?.tabs || [];
 
     if (!container) {
-      tabs = [...document.querySelectorAll('[role="tab"]')]
-        .filter(tab => normalizeTabKey(tab.textContent));
+      tabs = [...primary.querySelectorAll('[role="tab"]')]
+        .filter(tab => normalizeTabKey(tabLabel(tab)));
       if (tabs.length < 2) return null;
       container = tabs[0].parentElement;
       while (container && !tabs.every(tab => container.contains(tab))) {
@@ -2313,17 +2889,27 @@
     const usedItems = new Set();
     const entries = [];
     for (const tab of tabs) {
-      const key = normalizeTabKey(tab.textContent);
+      const key = normalizeTabKey(tabLabel(tab));
       if (!key || usedKeys.has(key)) continue;
       let item = tab;
       while (item.parentElement && item.parentElement !== container) item = item.parentElement;
       if (item.parentElement !== container || usedItems.has(item)) continue;
       usedKeys.add(key);
       usedItems.add(item);
-      entries.push({ key, label: String(tab.textContent || '').replace(/\s+/g, ' ').trim(), tab, item });
+      entries.push({ key, label: tabLabel(tab), tab, item });
     }
 
-    if (entries.length < 2) return null;
+    if (entries.length < 2 || !entries.some(entry => entry.key === 'following' || entry.key === 'for you')) return null;
+
+    // Older builds stored duplicated responsive tab labels (e.g. FollowingFollowing).
+    // Translate only aliases verified against tabs currently present, preserving custom order.
+    const aliases = new Map(entries.map(entry => [normalizeTabKey(entry.tab.textContent), entry.key]));
+    for (const entry of entries) {
+      aliases.set(entry.key + entry.key, entry.key);
+      aliases.set(`${entry.key} ${entry.key}`, entry.key);
+    }
+    const migratedOrder = [...new Set(tabOrder.map(key => aliases.get(key) || key))];
+    if (migratedOrder.join('\u0000') !== tabOrder.join('\u0000')) saveTabOrder(migratedOrder);
 
     const route = `${location.pathname}${location.search}`;
     const currentOrder = entries.map(entry => entry.key);
@@ -2439,6 +3025,8 @@
     settings.forYouLast = false;
     try { GM_setValue('forYouLast', false); } catch (_) {}
     restoreNativeTabOrder();
+    const input = panel?.querySelector('input[data-setting="forYouLast"]');
+    if (input) input.checked = false;
     applySettings();
   }
 
@@ -2459,17 +3047,18 @@
   }
 
   function selectFollowing() {
-    if (!settings.autoFollowing || location.pathname !== '/home') return;
+    if (location.pathname !== '/home' || (!settings.autoFollowing && !settings.hideForYouTab)) return;
     if (isHomeSortMenuOpen()) return;
+    const state = getHomeTabState();
+    if (!state) return;
+    const following = state.entries.find(entry => entry.key === 'following')?.tab;
+    const forYou = state.entries.find(entry => entry.key === 'for you')?.tab;
+    if (!following) return;
     const routeKey = `${location.pathname}${location.search}`;
-    if (followingAttemptedFor === routeKey) return;
-
-    const tabs = [...document.querySelectorAll('[role="tab"]')];
-    const following = tabs.find(tab => (tab.textContent || '').trim().toLowerCase() === 'following');
-    if (following && following.getAttribute('aria-selected') !== 'true') {
-      followingAttemptedFor = routeKey;
-      following.click();
-    }
+    const hiddenTabSelected = settings.hideForYouTab && forYou?.getAttribute('aria-selected') === 'true';
+    if (!hiddenTabSelected && (!settings.autoFollowing || followingAttemptedFor === routeKey)) return;
+    followingAttemptedFor = routeKey;
+    if (following.getAttribute('aria-selected') !== 'true') following.click();
   }
 
   function reorderHomeTabs() {
@@ -2498,17 +3087,28 @@
       followingAttemptedFor = '';
       setTimeout(queueScan, 120);
     }
-    updateNavigation();
-    updateMoreMenu();
-    updatePromotedPosts();
-    updateSuggestionModules();
-    updatePremiumNags();
-    updateFeedLayers();
-    updateCenteredFeedTweets();
-    updateCenteredFeedMedia();
-    updateNavLayout();
-    updateAccountPopup();
-    updateFloatingClutter();
+    pendingHidden = new Set();
+    try {
+      updateNavigation();
+      updateMoreMenu();
+      updatePromotedPosts();
+      updateSuggestionModules();
+      updateImportedTimelineControls();
+      updateImportedUiControls();
+      updateImportedMetricControls();
+      updatePremiumNags();
+      updateFeedLayers();
+      updateCenteredFeedTweets();
+      updateCenteredFeedMedia();
+      updateNavLayout();
+      updateAccountPopup();
+      updateFloatingClutter();
+    } catch (error) {
+      console.warn("Cleanbird cleanup scan failed", error);
+      pendingHidden = null;
+      return;
+    }
+    commitHidden();
     updateFooter();
     stopAutoplay();
     selectFollowing();
@@ -2524,18 +3124,31 @@
   function queueScan() {
     if (scanQueued) return;
     scanQueued = true;
-    requestAnimationFrame(scan);
+    setTimeout(() => requestAnimationFrame(scan), 150);
   }
 
   function start() {
     if (started) return;
     started = true;
     installPrivacyGuards();
+    installFaviconGuard();
     installBackNavigationGuard();
     installAutoplayGuard();
     applySettings();
-    const observer = new MutationObserver(queueScan);
-    observer.observe(document.documentElement, { childList: true, subtree: true });
+    const observer = new MutationObserver(records => {
+      const ownNode = node => {
+        const el = node.nodeType === 1 ? node : node.parentElement;
+        return Boolean(el?.closest(OWN_UI) || el?.id === 'cleanbird-styles' || el?.id?.startsWith('cleanbird-custom-favicon'));
+      };
+      const external = records.some(record => {
+        if (ownNode(record.target)) return false;
+        if (record.type !== 'childList') return true;
+        const changed = [...record.addedNodes, ...record.removedNodes];
+        return changed.some(node => !ownNode(node));
+      });
+      if (external) queueScan();
+    });
+    observer.observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-testid', 'aria-label', 'aria-selected', 'href'] });
     window.addEventListener('popstate', queueScan);
     window.addEventListener('hashchange', queueScan);
     window.addEventListener('resize', queueScan, { passive: true });
