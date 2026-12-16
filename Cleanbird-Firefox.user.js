@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cleanbird for X
 // @namespace    https://github.com/buttocks/cleanbird-for-x/greasy-fork
-// @version      1.6.1-test2
+// @version      1.6.1-test3
 // @description  Configurable X cleanup with expanded timeline, navigation, engagement, and UI controls.
 // @license      MIT
 // @homepageURL  https://github.com/buttocks/cleanbird-for-x
@@ -223,6 +223,7 @@
   let scanQueued = false;
   const scanErrors = new Map();
   let scanCount = 0;
+  let columnDiscovery = { primary: null, sidebar: null, main: null, method: 'not scanned', route: '' };
   let started = false;
   let responsiveLayoutSignature = '';
   let lastRoute = '';
@@ -511,7 +512,7 @@
         --cleanbird-border: rgba(127,127,127,.25);
       }
 
-      html[data-cleanbird-hideRightSidebar] [data-testid="sidebarColumn"] {
+      html[data-cleanbird-hideRightSidebar] :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) {
         display: none !important;
       }
 
@@ -571,7 +572,7 @@
       }
 
       html[data-cleanbird-hideFooter] [data-cleanbird-footer="true"],
-      html[data-cleanbird-hideFooter] [data-testid="sidebarColumn"] nav[aria-label="Footer" i] {
+      html[data-cleanbird-hideFooter] :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) nav[aria-label="Footer" i] {
         display: none !important;
       }
 
@@ -679,14 +680,14 @@
         margin-right: 16px !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) [data-testid="sidebarColumn"] span {
+      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) span {
         font-size: var(--cleanbird-side-font) !important;
         line-height: 1.28 !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) [data-testid="sidebarColumn"] [role="heading"] span,
-      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) [data-testid="sidebarColumn"] h1,
-      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) [data-testid="sidebarColumn"] h2 {
+      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) [role="heading"] span,
+      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) h1,
+      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) h2 {
         font-size: var(--cleanbird-side-heading) !important;
         line-height: 1.18 !important;
       }
@@ -722,14 +723,14 @@
         display: none !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) [data-testid="primaryColumn"] {
+      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) :is([data-testid="primaryColumn"], [data-cleanbird-primary="true"]) {
         width: var(--cleanbird-feed-width) !important;
         min-width: 0 !important;
         max-width: var(--cleanbird-feed-width) !important;
         flex: 0 1 var(--cleanbird-feed-width) !important;
       }
 
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) [data-testid="sidebarColumn"] {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) {
         width: var(--cleanbird-sidebar-width) !important;
         min-width: var(--cleanbird-sidebar-width) !important;
         max-width: var(--cleanbird-sidebar-width) !important;
@@ -737,27 +738,27 @@
         box-sizing: border-box !important;
       }
 
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) [data-testid="sidebarColumn"] > div,
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) [data-testid="sidebarColumn"] > div > div,
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) [data-testid="sidebarColumn"] > div > div > div,
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) [data-testid="sidebarColumn"] > div > div > div > div,
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) [data-testid="sidebarColumn"] form[role="search"],
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) [data-testid="sidebarColumn"] section,
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) [data-testid="sidebarColumn"] aside {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) > div,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) > div > div,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) > div > div > div,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) > div > div > div > div,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) form[role="search"],
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) section,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) aside {
         width: 100% !important;
         min-width: 0 !important;
         max-width: var(--cleanbird-sidebar-width) !important;
         box-sizing: border-box !important;
       }
 
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) [data-testid="sidebarColumn"] div {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) :is([data-testid="sidebarColumn"], [data-cleanbird-sidebar="true"]) div {
         min-width: 0 !important;
         max-width: var(--cleanbird-sidebar-width) !important;
         box-sizing: border-box !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) [data-testid="primaryColumn"] > div,
-      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) [data-testid="primaryColumn"] article[data-testid="tweet"] {
+      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) :is([data-testid="primaryColumn"], [data-cleanbird-primary="true"]) > div,
+      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) :is([data-testid="primaryColumn"], [data-cleanbird-primary="true"]) article[data-testid="tweet"] {
         max-width: none !important;
       }
 
@@ -796,7 +797,7 @@
         font-size: var(--cleanbird-nav-font) !important;
       }
 
-      html[data-cleanbird-narrowFeed] :is(main, [role="main"]) [data-testid="primaryColumn"] {
+      html[data-cleanbird-narrowFeed] :is(main, [role="main"]) :is([data-testid="primaryColumn"], [data-cleanbird-primary="true"]) {
         width: clamp(540px, 55vw, 680px) !important;
         max-width: clamp(540px, 55vw, 680px) !important;
       }
@@ -1307,7 +1308,13 @@
 
       #cleanbird-settings button:hover { background: rgba(255,255,255,.08); }
       #cleanbird-settings .cleanbird-actions { display: flex; gap: 8px; }
-    `;
+    
+      html[data-cleanbird-adaptiveWidth] [data-cleanbird-primary="true"] article {
+        max-width: none !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+      }
+`;
     (document.head || document.documentElement).appendChild(styleNode);
   }
 
@@ -1337,7 +1344,7 @@
       panel.innerHTML = `
         <section class="cleanbird-card" role="dialog" aria-modal="true" aria-label="Cleanbird settings">
           <header class="cleanbird-head">
-            <div><h2>Cleanbird settings</h2><p>Choose what X gets to show you. <strong>v1.6.1 test 2</strong></p></div>
+            <div><h2>Cleanbird settings</h2><p>Choose what X gets to show you. <strong>v1.6.1 test 3</strong></p></div>
             <div class="cleanbird-actions">
               <button type="button" data-action="reset">Reset</button>
               <button type="button" data-action="close">Done</button>
@@ -1811,7 +1818,7 @@
   }
 
   function hideElement(element) {
-    if (!element || element.closest(OWN_UI) || element.matches('html, body, main, [role="main"], [data-testid="primaryColumn"], [role="tablist"]')) return;
+    if (!element || element.closest(OWN_UI) || element === getPrimaryColumn() || (getPrimaryColumn() && element.contains(getPrimaryColumn())) || element.matches('html, body, main, [role="main"], [data-testid="primaryColumn"], [role="tablist"]')) return;
     if (element.querySelector('main, [data-testid="primaryColumn"], [role="tablist"]')) return;
     if (pendingHidden) pendingHidden.add(element);
     else if (element.dataset.cleanbirdHidden !== 'true') element.dataset.cleanbirdHidden = 'true';
@@ -1917,7 +1924,7 @@
     const activeNags = new Set();
 
     if (settings.hidePremium) {
-      const primary = document.querySelector(':is(main, [role="main"]) [data-testid="primaryColumn"]');
+      const primary = getPrimaryColumn();
       if (primary) {
         const markers = [...primary.querySelectorAll(
           'span, strong, button, [role="button"], a, [role="link"]'
@@ -2270,7 +2277,7 @@
       showElement(cell); delete cell.dataset.cleanbirdExploreContent;
     }
     if (settings.hideExploreContents && onExplore) {
-      const primary = document.querySelector(':is(main, [role="main"]) [data-testid="primaryColumn"]');
+      const primary = getPrimaryColumn();
       for (const cell of primary?.querySelectorAll('[data-testid="cellInnerDiv"]') || []) {
         cell.dataset.cleanbirdExploreContent = 'true';
         hideElement(cell);
@@ -2323,7 +2330,7 @@
       showElement(old); delete old.dataset.cleanbirdTimelineComposer;
     }
     if (settings.hideTimelineComposer && location.pathname === '/home') {
-      const primary = document.querySelector(':is(main, [role="main"]) [data-testid="primaryColumn"]');
+      const primary = getPrimaryColumn();
       for (const input of primary?.querySelectorAll('[data-testid="tweetTextarea_0"], [contenteditable="true"][role="textbox"]') || []) {
         if (input.closest(`${TWEET}, [role="dialog"], [aria-modal="true"]`)) continue;
         // Locate the smallest composer-only wrapper using structure, not current height.
@@ -2555,7 +2562,7 @@
   }
 
   function updateFeedLayers() {
-    const primary = document.querySelector(':is(main, [role="main"]) [data-testid="primaryColumn"]');
+    const primary = getPrimaryColumn();
     if (!primary || !settings.adaptiveWidth) return;
 
     for (const article of primary.querySelectorAll('article[data-testid="tweet"]')) {
@@ -2573,7 +2580,7 @@
     }
     if (isPostRoute(`${location.pathname}${location.search}`)) return;
 
-    const primary = document.querySelector(':is(main, [role="main"]) [data-testid="primaryColumn"]');
+    const primary = getPrimaryColumn();
     if (!primary) return;
     for (const article of primary.querySelectorAll('article[data-testid="tweet"]')) {
       article.dataset.cleanbirdFeedTweet = 'true';
@@ -2593,7 +2600,7 @@
     };
 
     if (settings.centerFeedImages) {
-      const primary = document.querySelector(':is(main, [role="main"]) [data-testid="primaryColumn"]');
+      const primary = getPrimaryColumn();
       for (const article of primary?.querySelectorAll('article[data-testid="tweet"]') || []) {
         const photos = [...article.querySelectorAll('[data-testid="tweetPhoto"]')]
           .filter(photo => photo.closest('article[data-testid="tweet"]') === article);
@@ -2703,7 +2710,7 @@
     for (const oldFooter of document.querySelectorAll('[data-cleanbird-footer="true"]')) {
       delete oldFooter.dataset.cleanbirdFooter;
     }
-    for (const nav of document.querySelectorAll('[data-testid="sidebarColumn"] nav, nav[aria-label="Footer" i]')) {
+    for (const nav of document.querySelectorAll('[data-testid="sidebarColumn"] nav, [data-cleanbird-sidebar="true"] nav, nav[aria-label="Footer" i]')) {
       const text = (nav.textContent || '').toLowerCase();
       if (text.includes('terms') && text.includes('privacy') && text.includes('cookies')) {
         nav.dataset.cleanbirdFooter = 'true';
@@ -2796,11 +2803,91 @@
     }
   }
 
+  function discoverColumns() {
+    const route = location.pathname;
+    const main = document.querySelector('main, [role="main"]');
+    const nativePrimary = document.querySelector('[data-testid="primaryColumn"]');
+    const nativeSidebar = document.querySelector('[data-testid="sidebarColumn"]');
+    const root = main || nativePrimary?.closest('main, [role="main"]');
+    const set = (primary, sidebar, method) => {
+      columnDiscovery = { primary, sidebar, main: root, method, route };
+      for (const [attr, node] of [['data-cleanbird-primary', primary], ['data-cleanbird-sidebar', sidebar]]) {
+        for (const old of document.querySelectorAll('[' + attr + ']')) if (old !== node) old.removeAttribute(attr);
+        if (node && node.getAttribute(attr) !== 'true') node.setAttribute(attr, 'true');
+      }
+    };
+    if (!root) { set(null, null, 'no main landmark'); return; }
+    if (nativePrimary && root.contains(nativePrimary)) {
+      set(nativePrimary, nativeSidebar && root.contains(nativeSidebar) ? nativeSidebar : null, 'native test id');
+      return;
+    }
+    // X can omit its test IDs. Use only structural landmarks and separate
+    // horizontally adjacent branches; never choose a tweet, tab or composer.
+    const post = [...root.querySelectorAll('article, [role="article"]')].find(node =>
+      node.querySelector('a[href*="/status/"]') && !node.closest('[role="dialog"]'));
+    const timeline = [...root.querySelectorAll('[aria-label^="Timeline" i], [role="region"]')].find(node =>
+      !node.closest('article, [role="article"], [role="dialog"]') && post && node.contains(post));
+    const tabs = [...root.querySelectorAll('[role="tablist"]')].find(node =>
+      [...node.querySelectorAll('[role="tab"]')].some(tab => /^(following|for you)$/i.test(tabLabel(tab))));
+    const feedAnchor = timeline || post || (route === '/home' ? tabs : null);
+    if (!feedAnchor) { set(null, null, 'no feed landmark'); return; }
+    const common = (a, b) => {
+      for (let n = a; n && root.contains(n); n = n.parentElement) if (n.contains(b)) return n;
+      return null;
+    };
+    const branch = (node, ancestor) => {
+      for (let n = node; n && n !== ancestor; n = n.parentElement) if (n.parentElement === ancestor) return n;
+      return null;
+    };
+    const feedRect = feedAnchor.getBoundingClientRect();
+    const sideCandidates = [...new Set([
+      nativeSidebar,
+      ...root.querySelectorAll('[role="complementary"], aside, [role="search"], input[placeholder="Search" i], input[aria-label*="search" i], [data-testid="SearchBox_Search_Input"]')
+    ].filter(Boolean))];
+    for (const side of sideCandidates) {
+      if (!root.contains(side) || side.contains(feedAnchor) || feedAnchor.contains(side) || side.closest('article, [role="article"], [role="dialog"]')) continue;
+      const rect = side.getBoundingClientRect();
+      if (rect.width < 80 || feedRect.width < 100 || rect.left < feedRect.right - 40) continue;
+      const parent = common(feedAnchor, side);
+      if (!parent) continue;
+      const primary = branch(feedAnchor, parent);
+      const sidebar = branch(side, parent);
+      if (!primary || !sidebar || primary === sidebar || primary.matches('article, [role="article"], [role="tablist"]')) continue;
+      if (route === '/home' && tabs && !primary.contains(tabs)) continue;
+      set(primary, sidebar, 'semantic side-by-side columns');
+      return;
+    }
+    // Keep a proven sidebar while hidden, when its geometry is zero.
+    if (columnDiscovery.route === route && columnDiscovery.main === root &&
+        columnDiscovery.primary?.isConnected && columnDiscovery.primary.contains(feedAnchor) &&
+        (!columnDiscovery.sidebar || columnDiscovery.sidebar.isConnected)) {
+      set(columnDiscovery.primary, columnDiscovery.sidebar, columnDiscovery.method);
+      return;
+    }
+    // On a single-column layout use the nearest common wrapper of tabs
+    // and the timeline, but only if it is not the entire main landmark.
+    const candidate = tabs && timeline ? common(tabs, timeline) : null;
+    if (candidate && candidate !== root && !candidate.matches('article, [role="article"], [role="tablist"]') &&
+        !sideCandidates.some(side => candidate.contains(side))) {
+      set(candidate, null, 'single-column landmarks');
+      return;
+    }
+    set(null, null, 'no safe column pair');
+  }
+
+  function getPrimaryColumn() {
+    return columnDiscovery.primary?.isConnected ? columnDiscovery.primary : document.querySelector('[data-testid="primaryColumn"]');
+  }
+
+  function getSidebarColumn() {
+    return columnDiscovery.sidebar?.isConnected ? columnDiscovery.sidebar : document.querySelector('[data-testid="sidebarColumn"]');
+  }
+
   function updateResponsiveLayout() {
     const root = document.documentElement;
-    const primary = document.querySelector(':is(main, [role="main"]) [data-testid="primaryColumn"]');
-    const sidebar = document.querySelector(':is(main, [role="main"]) [data-testid="sidebarColumn"]');
-    const main = primary && primary.closest('main, [role="main"]');
+    const primary = getPrimaryColumn();
+    const sidebar = getSidebarColumn();
+    const main = columnDiscovery.main || primary?.closest('main, [role="main"]');
     if (!primary || !main) return;
 
     const commonAncestor = (first, second) => {
@@ -2904,7 +2991,7 @@
   function getHomeTabState() {
     if (location.pathname !== '/home') return null;
 
-    const primary = document.querySelector(':is(main, [role="main"]) [data-testid="primaryColumn"]');
+    const primary = getPrimaryColumn();
     if (!primary) return null;
     const groups = [...primary.querySelectorAll('[role="tablist"]')]
       .map(container => {
@@ -3150,6 +3237,7 @@
       }
     };
     // Layout must run even if a cleanup selector encounters unexpected markup.
+    run(discoverColumns);
     run(updateResponsiveLayout);
     pendingHidden = new Set();
     for (const fn of [
@@ -3176,9 +3264,23 @@
         display: css.display, flex: css.flex, layout: node.dataset.cleanbirdLayout || '',
         shell: node.dataset.cleanbirdShell || '', column: node.dataset.cleanbirdColumnPath || '' };
     };
-    const ancestors = [];
-    for (let node = document.querySelector('[data-testid="primaryColumn"]'); node && ancestors.length < 12; node = node.parentElement) ancestors.push(describe(node));
-    const data = { version: '1.6.1-test2', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
+    const path = node => {
+      const out = [];
+      for (; node && out.length < 12; node = node.parentElement) out.push(describe(node));
+      return out;
+    };
+    const main = document.querySelector('main, [role="main"]');
+    const post = main?.querySelector('article, [role="article"], a[href*="/status/"]');
+    const search = main?.querySelector('[role="search"], input[placeholder="Search" i], input[aria-label*="search" i]');
+    const tab = main?.querySelector('[role="tablist"], [role="tab"]');
+    const ancestors = path(getPrimaryColumn());
+    const data = { version: '1.6.1-test3', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
+      discovery: columnDiscovery.method,
+      nativePrimary: !!document.querySelector('[data-testid="primaryColumn"]'),
+      nativeSidebar: !!document.querySelector('[data-testid="sidebarColumn"]'),
+      main: main ? describe(main) : null,
+      sidebar: getSidebarColumn() ? describe(getSidebarColumn()) : null,
+      fallbackPaths: ancestors.length ? undefined : { post: path(post), search: path(search), tab: path(tab) },
       stylesheet: Boolean(styleNode?.isConnected), adaptiveWidth: settings.adaptiveWidth,
       adaptiveFlag: root.hasAttribute('data-cleanbird-adaptiveWidth'),
       targetFeed: root.style.getPropertyValue('--cleanbird-feed-width'),
