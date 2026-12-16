@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cleanbird for X
 // @namespace    https://github.com/buttocks/cleanbird-for-x/greasy-fork
-// @version      1.6.1-test1
+// @version      1.6.1-test2
 // @description  Configurable X cleanup with expanded timeline, navigation, engagement, and UI controls.
 // @license      MIT
 // @homepageURL  https://github.com/buttocks/cleanbird-for-x
@@ -221,6 +221,8 @@
   let nativeTabOrder = [];
   let nativeTabRoute = '';
   let scanQueued = false;
+  const scanErrors = new Map();
+  let scanCount = 0;
   let started = false;
   let responsiveLayoutSignature = '';
   let lastRoute = '';
@@ -668,7 +670,7 @@
         }
       }
 
-      html[data-cleanbird-adaptiveWidth] main[role="main"] {
+      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) {
         width: var(--cleanbird-main-width) !important;
         min-width: 0 !important;
         max-width: var(--cleanbird-main-width) !important;
@@ -677,14 +679,14 @@
         margin-right: 16px !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] main [data-testid="sidebarColumn"] span {
+      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) [data-testid="sidebarColumn"] span {
         font-size: var(--cleanbird-side-font) !important;
         line-height: 1.28 !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] main [data-testid="sidebarColumn"] [role="heading"] span,
-      html[data-cleanbird-adaptiveWidth] main [data-testid="sidebarColumn"] h1,
-      html[data-cleanbird-adaptiveWidth] main [data-testid="sidebarColumn"] h2 {
+      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) [data-testid="sidebarColumn"] [role="heading"] span,
+      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) [data-testid="sidebarColumn"] h1,
+      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) [data-testid="sidebarColumn"] h2 {
         font-size: var(--cleanbird-side-heading) !important;
         line-height: 1.18 !important;
       }
@@ -693,16 +695,41 @@
         width: var(--cleanbird-main-width) !important;
         min-width: 0 !important;
         max-width: var(--cleanbird-main-width) !important;
+        box-sizing: border-box !important;
+        flex-shrink: 0 !important;
+      }
+      html[data-cleanbird-adaptiveWidth] [data-cleanbird-shell="true"] {
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+      }
+      html[data-cleanbird-adaptiveWidth] [data-cleanbird-column-path="feed"] {
+        width: var(--cleanbird-feed-width) !important;
+        max-width: var(--cleanbird-feed-width) !important;
+        min-width: 0 !important;
+        flex-shrink: 0 !important;
+        box-sizing: border-box !important;
+      }
+      html[data-cleanbird-adaptiveWidth] [data-cleanbird-column-path="sidebar"] {
+        width: var(--cleanbird-sidebar-width) !important;
+        max-width: var(--cleanbird-sidebar-width) !important;
+        min-width: 0 !important;
+        flex-shrink: 0 !important;
+        box-sizing: border-box !important;
+      }
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-hideRightSidebar] [data-cleanbird-column-path="sidebar"] {
+        display: none !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] main [data-testid="primaryColumn"] {
+      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) [data-testid="primaryColumn"] {
         width: var(--cleanbird-feed-width) !important;
         min-width: 0 !important;
         max-width: var(--cleanbird-feed-width) !important;
         flex: 0 1 var(--cleanbird-feed-width) !important;
       }
 
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] main [data-testid="sidebarColumn"] {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) [data-testid="sidebarColumn"] {
         width: var(--cleanbird-sidebar-width) !important;
         min-width: var(--cleanbird-sidebar-width) !important;
         max-width: var(--cleanbird-sidebar-width) !important;
@@ -710,27 +737,27 @@
         box-sizing: border-box !important;
       }
 
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] main [data-testid="sidebarColumn"] > div,
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] main [data-testid="sidebarColumn"] > div > div,
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] main [data-testid="sidebarColumn"] > div > div > div,
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] main [data-testid="sidebarColumn"] > div > div > div > div,
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] main [data-testid="sidebarColumn"] form[role="search"],
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] main [data-testid="sidebarColumn"] section,
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] main [data-testid="sidebarColumn"] aside {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) [data-testid="sidebarColumn"] > div,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) [data-testid="sidebarColumn"] > div > div,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) [data-testid="sidebarColumn"] > div > div > div,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) [data-testid="sidebarColumn"] > div > div > div > div,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) [data-testid="sidebarColumn"] form[role="search"],
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) [data-testid="sidebarColumn"] section,
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) [data-testid="sidebarColumn"] aside {
         width: 100% !important;
         min-width: 0 !important;
         max-width: var(--cleanbird-sidebar-width) !important;
         box-sizing: border-box !important;
       }
 
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] main [data-testid="sidebarColumn"] div {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-right-visible] :is(main, [role="main"]) [data-testid="sidebarColumn"] div {
         min-width: 0 !important;
         max-width: var(--cleanbird-sidebar-width) !important;
         box-sizing: border-box !important;
       }
 
-      html[data-cleanbird-adaptiveWidth] main [data-testid="primaryColumn"] > div,
-      html[data-cleanbird-adaptiveWidth] main [data-testid="primaryColumn"] article[data-testid="tweet"] {
+      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) [data-testid="primaryColumn"] > div,
+      html[data-cleanbird-adaptiveWidth] :is(main, [role="main"]) [data-testid="primaryColumn"] article[data-testid="tweet"] {
         max-width: none !important;
       }
 
@@ -769,7 +796,7 @@
         font-size: var(--cleanbird-nav-font) !important;
       }
 
-      html[data-cleanbird-narrowFeed] main [data-testid="primaryColumn"] {
+      html[data-cleanbird-narrowFeed] :is(main, [role="main"]) [data-testid="primaryColumn"] {
         width: clamp(540px, 55vw, 680px) !important;
         max-width: clamp(540px, 55vw, 680px) !important;
       }
@@ -1310,7 +1337,7 @@
       panel.innerHTML = `
         <section class="cleanbird-card" role="dialog" aria-modal="true" aria-label="Cleanbird settings">
           <header class="cleanbird-head">
-            <div><h2>Cleanbird settings</h2><p>Choose what X gets to show you. <strong>v1.6.1 test 1</strong></p></div>
+            <div><h2>Cleanbird settings</h2><p>Choose what X gets to show you. <strong>v1.6.1 test 2</strong></p></div>
             <div class="cleanbird-actions">
               <button type="button" data-action="reset">Reset</button>
               <button type="button" data-action="close">Done</button>
@@ -1350,6 +1377,7 @@
           <div class="cleanbird-options"></div>
           <div class="cleanbird-quick-position-actions">
             <button type="button" data-action="reset-quick-position">Reset quick button to bottom right</button>
+            <button type="button" data-action="diagnostics">Copy diagnostics</button>
           </div>
         </section>`;
 
@@ -1432,6 +1460,7 @@
         if (event.target.closest('[data-action="reset-blocked-counts"]')) resetBlockedCounts();
         if (event.target.closest('[data-action="reset-tabs"]')) resetTabOrder();
         if (event.target.closest('[data-action="reset-quick-position"]')) resetQuickButtonPosition();
+        if (event.target.closest('[data-action="diagnostics"]')) showDiagnostics();
         const chooseImage = event.target.closest('[data-choose-image]');
         if (chooseImage) panel.querySelector(`input[data-appearance-file="${chooseImage.dataset.chooseImage}"]`)?.click();
         const clearImage = event.target.closest('[data-clear-image]');
@@ -1888,7 +1917,7 @@
     const activeNags = new Set();
 
     if (settings.hidePremium) {
-      const primary = document.querySelector('main [data-testid="primaryColumn"]');
+      const primary = document.querySelector(':is(main, [role="main"]) [data-testid="primaryColumn"]');
       if (primary) {
         const markers = [...primary.querySelectorAll(
           'span, strong, button, [role="button"], a, [role="link"]'
@@ -2241,7 +2270,7 @@
       showElement(cell); delete cell.dataset.cleanbirdExploreContent;
     }
     if (settings.hideExploreContents && onExplore) {
-      const primary = document.querySelector('main [data-testid="primaryColumn"]');
+      const primary = document.querySelector(':is(main, [role="main"]) [data-testid="primaryColumn"]');
       for (const cell of primary?.querySelectorAll('[data-testid="cellInnerDiv"]') || []) {
         cell.dataset.cleanbirdExploreContent = 'true';
         hideElement(cell);
@@ -2294,7 +2323,7 @@
       showElement(old); delete old.dataset.cleanbirdTimelineComposer;
     }
     if (settings.hideTimelineComposer && location.pathname === '/home') {
-      const primary = document.querySelector('main [data-testid="primaryColumn"]');
+      const primary = document.querySelector(':is(main, [role="main"]) [data-testid="primaryColumn"]');
       for (const input of primary?.querySelectorAll('[data-testid="tweetTextarea_0"], [contenteditable="true"][role="textbox"]') || []) {
         if (input.closest(`${TWEET}, [role="dialog"], [aria-modal="true"]`)) continue;
         // Locate the smallest composer-only wrapper using structure, not current height.
@@ -2526,7 +2555,7 @@
   }
 
   function updateFeedLayers() {
-    const primary = document.querySelector('main [data-testid="primaryColumn"]');
+    const primary = document.querySelector(':is(main, [role="main"]) [data-testid="primaryColumn"]');
     if (!primary || !settings.adaptiveWidth) return;
 
     for (const article of primary.querySelectorAll('article[data-testid="tweet"]')) {
@@ -2544,7 +2573,7 @@
     }
     if (isPostRoute(`${location.pathname}${location.search}`)) return;
 
-    const primary = document.querySelector('main [data-testid="primaryColumn"]');
+    const primary = document.querySelector(':is(main, [role="main"]) [data-testid="primaryColumn"]');
     if (!primary) return;
     for (const article of primary.querySelectorAll('article[data-testid="tweet"]')) {
       article.dataset.cleanbirdFeedTweet = 'true';
@@ -2564,7 +2593,7 @@
     };
 
     if (settings.centerFeedImages) {
-      const primary = document.querySelector('main [data-testid="primaryColumn"]');
+      const primary = document.querySelector(':is(main, [role="main"]) [data-testid="primaryColumn"]');
       for (const article of primary?.querySelectorAll('article[data-testid="tweet"]') || []) {
         const photos = [...article.querySelectorAll('[data-testid="tweetPhoto"]')]
           .filter(photo => photo.closest('article[data-testid="tweet"]') === article);
@@ -2769,9 +2798,9 @@
 
   function updateResponsiveLayout() {
     const root = document.documentElement;
-    const primary = document.querySelector('main [data-testid="primaryColumn"]');
-    const sidebar = document.querySelector('main [data-testid="sidebarColumn"]');
-    const main = primary && primary.closest('main');
+    const primary = document.querySelector(':is(main, [role="main"]) [data-testid="primaryColumn"]');
+    const sidebar = document.querySelector(':is(main, [role="main"]) [data-testid="sidebarColumn"]');
+    const main = primary && primary.closest('main, [role="main"]');
     if (!primary || !main) return;
 
     const commonAncestor = (first, second) => {
@@ -2779,9 +2808,33 @@
       while (node && second && !node.contains(second)) node = node.parentElement;
       return node;
     };
-    const layout = commonAncestor(primary, sidebar);
-    if (layout && layout !== document.body && layout !== root) {
-      layout.dataset.cleanbirdLayout = 'true';
+    const header = document.querySelector('header[role="banner"]');
+    const layout = sidebar && main.contains(sidebar) ? commonAncestor(primary, sidebar) : primary.parentElement;
+    const marked = { cleanbirdLayout: new Set(), cleanbirdShell: new Set(), cleanbirdColumnPath: new Set() };
+    const mark = (node, key, value = 'true') => {
+      if (!node || node === root || node === document.body) return;
+      marked[key].add(node);
+      if (node.dataset[key] !== value) node.dataset[key] = value;
+    };
+    if (settings.adaptiveWidth && layout && main.contains(layout)) {
+      // Release every intermediate width cap, not only the columns themselves.
+      for (let node = layout; node && node !== main; node = node.parentElement) mark(node, 'cleanbirdLayout');
+      for (let node = primary.parentElement; node && node !== layout && node !== main; node = node.parentElement) mark(node, 'cleanbirdColumnPath', 'feed');
+      if (sidebar && main.contains(sidebar)) {
+        for (let node = sidebar.parentElement; node && node !== layout && node !== main; node = node.parentElement) mark(node, 'cleanbirdColumnPath', 'sidebar');
+      }
+      const shell = header && commonAncestor(main, header);
+      if (shell && shell !== root && shell !== document.body) {
+        for (let node = main.parentElement; node; node = node.parentElement) {
+          mark(node, 'cleanbirdShell');
+          if (node === shell) break;
+        }
+        for (let node = shell.parentElement; node && node !== document.body && node !== root; node = node.parentElement) mark(node, 'cleanbirdShell');
+      }
+    }
+    for (const [key, active] of Object.entries(marked)) {
+      const attr = key.replace(/[A-Z]/g, c => '-' + c.toLowerCase());
+      for (const node of document.querySelectorAll('[data-' + attr + ']')) if (!active.has(node)) delete node.dataset[key];
     }
 
     const sidebarVisible = Boolean(
@@ -2810,7 +2863,7 @@
       : settings.compactSidebars
         ? scale(225, viewport * 0.132, 285)
         : scale(260, viewport * 0.16, 340);
-    const availableMain = Math.max(600, window.innerWidth - leftWidth - viewportGutter);
+    const availableMain = Math.max(320, window.innerWidth - leftWidth - viewportGutter - 16);
     const columnGap = sidebarVisible ? scale(16, viewport * 0.014, 30) : 0;
     const sidebarWidth = sidebarVisible
       ? (settings.compactSidebars
@@ -2825,7 +2878,7 @@
     const nextSignature = [feedWidth, sidebarWidth, leftWidth, mainWidth]
       .map(value => Math.round(value))
       .join(':');
-    if (nextSignature === responsiveLayoutSignature) return;
+    if (nextSignature === responsiveLayoutSignature && root.style.getPropertyValue('--cleanbird-feed-width') === `${Math.round(feedWidth)}px` && root.style.getPropertyValue('--cleanbird-main-width') === `${Math.round(mainWidth)}px`) return;
     responsiveLayoutSignature = nextSignature;
 
     root.style.setProperty('--cleanbird-feed-width', `${Math.round(feedWidth)}px`);
@@ -2851,7 +2904,7 @@
   function getHomeTabState() {
     if (location.pathname !== '/home') return null;
 
-    const primary = document.querySelector('main [data-testid="primaryColumn"]');
+    const primary = document.querySelector(':is(main, [role="main"]) [data-testid="primaryColumn"]');
     if (!primary) return null;
     const groups = [...primary.querySelectorAll('[role="tablist"]')]
       .map(container => {
@@ -3087,38 +3140,50 @@
       followingAttemptedFor = '';
       setTimeout(queueScan, 120);
     }
+    scanCount++;
+    const run = (fn) => {
+      try { fn(); scanErrors.delete(fn.name); }
+      catch (error) {
+        const message = String(error?.message || error);
+        if (scanErrors.get(fn.name) !== message) console.warn('Cleanbird:', fn.name, message);
+        scanErrors.set(fn.name, message);
+      }
+    };
+    // Layout must run even if a cleanup selector encounters unexpected markup.
+    run(updateResponsiveLayout);
     pendingHidden = new Set();
-    try {
-      updateNavigation();
-      updateMoreMenu();
-      updatePromotedPosts();
-      updateSuggestionModules();
-      updateImportedTimelineControls();
-      updateImportedUiControls();
-      updateImportedMetricControls();
-      updatePremiumNags();
-      updateFeedLayers();
-      updateCenteredFeedTweets();
-      updateCenteredFeedMedia();
-      updateNavLayout();
-      updateAccountPopup();
-      updateFloatingClutter();
-    } catch (error) {
-      console.warn("Cleanbird cleanup scan failed", error);
-      pendingHidden = null;
-      return;
-    }
-    commitHidden();
-    updateFooter();
-    stopAutoplay();
-    selectFollowing();
-    reorderHomeTabs();
-    updateOverlayState();
-    if (panel && !panel.hidden) renderTabOrderEditor();
-    updateResponsiveLayout();
-    fitVideosToViewport();
-    updatePostBackControl();
-    ensureControls();
+    for (const fn of [
+      updateNavigation, updateMoreMenu, updatePromotedPosts, updateSuggestionModules,
+      updateImportedTimelineControls, updateImportedUiControls, updateImportedMetricControls,
+      updatePremiumNags, updateFloatingClutter
+    ]) run(fn);
+    run(commitHidden);
+    pendingHidden = null;
+    for (const fn of [
+      updateFeedLayers, updateCenteredFeedTweets, updateCenteredFeedMedia, updateNavLayout,
+      updateAccountPopup, updateFooter, stopAutoplay, selectFollowing, reorderHomeTabs, updateOverlayState
+    ]) run(fn);
+    if (panel && !panel.hidden) run(renderTabOrderEditor);
+    for (const fn of [fitVideosToViewport, updatePostBackControl, ensureControls]) run(fn);
+  }
+
+  function showDiagnostics() {
+    const root = document.documentElement;
+    const describe = node => {
+      const css = getComputedStyle(node);
+      return { tag: node.tagName, role: node.getAttribute('role'), testId: node.getAttribute('data-testid'),
+        width: Math.round(node.getBoundingClientRect().width), cssWidth: css.width, maxWidth: css.maxWidth,
+        display: css.display, flex: css.flex, layout: node.dataset.cleanbirdLayout || '',
+        shell: node.dataset.cleanbirdShell || '', column: node.dataset.cleanbirdColumnPath || '' };
+    };
+    const ancestors = [];
+    for (let node = document.querySelector('[data-testid="primaryColumn"]'); node && ancestors.length < 12; node = node.parentElement) ancestors.push(describe(node));
+    const data = { version: '1.6.1-test2', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
+      stylesheet: Boolean(styleNode?.isConnected), adaptiveWidth: settings.adaptiveWidth,
+      adaptiveFlag: root.hasAttribute('data-cleanbird-adaptiveWidth'),
+      targetFeed: root.style.getPropertyValue('--cleanbird-feed-width'),
+      targetMain: root.style.getPropertyValue('--cleanbird-main-width'), ancestors };
+    window.prompt('Copy Cleanbird diagnostics (Ctrl+A, Ctrl+C)', JSON.stringify(data, null, 2));
   }
 
   function queueScan() {
@@ -3176,6 +3241,7 @@
   if (typeof GM_registerMenuCommand === 'function') {
     GM_registerMenuCommand('Open Cleanbird settings', openPanel);
     GM_registerMenuCommand('Reset Cleanbird settings', resetSettings);
+    GM_registerMenuCommand('Cleanbird diagnostics', showDiagnostics);
   }
 
   if (document.documentElement) startAfterXMount();
