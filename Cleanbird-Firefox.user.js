@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cleanbird for X
 // @namespace    https://github.com/buttocks/cleanbird-for-x/greasy-fork
-// @version      1.6.1-test8
+// @version      1.6.1-test9
 // @description  Configurable X cleanup with expanded timeline, navigation, engagement, and UI controls.
 // @license      MIT
 // @homepageURL  https://github.com/buttocks/cleanbird-for-x
@@ -32,6 +32,7 @@
     hideViewCounts: false,
     hideFooter: true,
     adaptiveWidth: true,
+    independentScroll: true,
     compactSidebars: true,
     stackAccount: true,
     compactPosts: true,
@@ -95,6 +96,7 @@
     hideViewCounts: 'Hide view counts',
     hideFooter: 'Hide footer links',
     adaptiveWidth: 'Use full browser width',
+    independentScroll: 'Keep side columns pinned and scroll independently',
     compactSidebars: 'Use compact sidebars',
     stackAccount: 'Keep account beneath navigation',
     compactPosts: 'Compact posts',
@@ -159,7 +161,7 @@
       'hideSubscriptions','hideEditImage'
     ]},
     { title: 'Appearance & layout', keys: [
-      'adaptiveWidth','compactSidebars','stackAccount','compactPosts','centerFeedTweets','centerFeedImages',
+      'adaptiveWidth','independentScroll','compactSidebars','stackAccount','compactPosts','centerFeedTweets','centerFeedImages',
       'narrowFeed','dontUseChirpFont','disableTweetTextFormatting','normalDropdownFont','reduceMotion',
       'floatingSettings'
     ]},
@@ -1401,6 +1403,35 @@
       html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-grid-slot="nav"] {
         align-self: start !important;
       }
+      /* Keep the document as X's native timeline scroll owner. The two
+         verified desktop side slots are separate sticky scroll containers.
+         Do not convert MAIN or BODY into nested scrollers: X uses the
+         document's scroll position for feed loading and navigation. */
+      @media (min-width: 1050px) {
+        html[data-cleanbird-independentScroll][data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid]
+          :is([data-cleanbird-grid], [data-cleanbird-shell="true"], [data-cleanbird-viewport-shell="true"], [data-cleanbird-grid-slot="content"]) {
+          overflow: visible !important;
+        }
+
+        html[data-cleanbird-independentScroll][data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid]
+          :is([data-cleanbird-grid-slot="nav"], [data-cleanbird-grid-slot="side"]) {
+          position: sticky !important;
+          top: 0 !important;
+          bottom: auto !important;
+          align-self: start !important;
+          height: 100vh !important;
+          height: 100dvh !important;
+          max-height: 100vh !important;
+          max-height: 100dvh !important;
+          min-height: 0 !important;
+          overflow-x: hidden !important;
+          overflow-y: auto !important;
+          overscroll-behavior-y: contain !important;
+          scrollbar-width: thin;
+          box-sizing: border-box !important;
+        }
+      }
+
       html[data-cleanbird-stackAccount] [data-cleanbird-grid-slot="nav"] [data-cleanbird-account-holder="true"] {
         position: static !important;
         margin-top: 32px !important;
@@ -3764,7 +3795,21 @@
           containsMain: !!main && child.contains(main), hasHome: !!child.querySelector('a[href="/home"]'),
           hasNews: /today.s news|what.s happening|subscribe to premium/.test(normalizedText(child)) })) });
     }
-    const data = { version: '1.6.1-test8', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
+    const scrollState = node => {
+      if (!node) return null;
+      const css = getComputedStyle(node);
+      return { position: css.position, overflowY: css.overflowY, overscrollY: css.overscrollBehaviorY,
+        top: Math.round(node.getBoundingClientRect().top), height: node.clientHeight,
+        scrollHeight: node.scrollHeight, scrollTop: Math.round(node.scrollTop) };
+    };
+    const data = { version: '1.6.1-test9', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
+      independentScroll: settings.independentScroll,
+      scrollRegions: {
+        page: scrollState(document.scrollingElement),
+        nav: scrollState(document.querySelector('[data-cleanbird-grid-slot="nav"]')),
+        feed: scrollState(main),
+        side: scrollState(document.querySelector('[data-cleanbird-grid-slot="side"]'))
+      },
       orphanLaunchersHidden: document.querySelectorAll('[data-cleanbird-orphan-launcher]').length,
       routeType: isPostRoute(location.pathname) ? 'post' : location.pathname === '/home' ? 'home' : 'other',
       floatingLaunchers: floatingLauncherShells().map(({node, ...item}) => ({...item, tag: node.tagName, role: node.getAttribute('role'), label: node.getAttribute('aria-label'), title: node.getAttribute('title'), testId: node.getAttribute('data-testid')})),
