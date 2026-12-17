@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cleanbird for X
 // @namespace    https://github.com/buttocks/cleanbird-for-x/greasy-fork
-// @version      1.6.1-test7
+// @version      1.6.1-test8
 // @description  Configurable X cleanup with expanded timeline, navigation, engagement, and UI controls.
 // @license      MIT
 // @homepageURL  https://github.com/buttocks/cleanbird-for-x
@@ -1398,6 +1398,9 @@
         max-height: 100% !important;
         object-fit: contain !important;
       }
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-grid-slot="nav"] {
+        align-self: start !important;
+      }
       html[data-cleanbird-stackAccount] [data-cleanbird-grid-slot="nav"] [data-cleanbird-account-holder="true"] {
         position: static !important;
         margin-top: 32px !important;
@@ -2061,6 +2064,34 @@
       }
     }
 
+    if (settings.hidePremium) {
+      const scope = getPrimaryColumn() || document.querySelector('main, [role="main"]');
+      if (scope) {
+        const labels = [...scope.querySelectorAll('h1,h2,h3,h4,[role="heading"],span,strong,div')]
+          .filter(el => normalizedText(el) === 'access your post analytics' &&
+            !el.closest(OWN_UI) &&
+            ![...el.children].some(child => normalizedText(child) === 'access your post analytics'));
+        for (const label of labels) {
+          for (let n = label.parentElement, depth = 0; n && n !== scope && depth < 8; n = n.parentElement, depth++) {
+            if (n.matches(TWEET + ', [role="dialog"], [role="group"]') || n.querySelector(TWEET)) break;
+            const txt = normalizedText(n);
+            const upsell = /unlock advanced analytics with (?:x premium|premium|plus)\b/.test(txt);
+            const learn = [...n.querySelectorAll('button,a,[role="button"],[role="link"]')]
+              .some(el => normalizedText(el) === 'learn more');
+            if (!upsell || !learn) continue;
+            // Do not hide an ancestor that includes the post text, identity or engagement.
+            if (n.querySelector('[data-testid="tweetText"],[data-testid="User-Name"],[role="group"],a[href*="/status/"]')) break;
+            if (txt.length > 240) break;
+            n.dataset.cleanbirdPremiumNag = 'true';
+            activeNags.add(n);
+            recordBlockedElement('clutter', n, 'analytics-upsell');
+            hideElement(n);
+            break;
+          }
+        }
+      }
+    }
+
     // The new semantic sidebar is an ASIDE outside MAIN. Hide only its
     // specific subscription card, never the whole sidebar or the news list.
     const sidebar = getSidebarColumn();
@@ -2574,7 +2605,7 @@
     if (native && !getPrimaryColumn()?.contains(native)) return native;
     const marked = document.querySelector('[data-cleanbird-grid-slot="nav"]');
     if (marked) return marked;
-    const grid = columnDiscovery.grid;
+    const grid = columnDiscovery.grid || columnDiscovery.main || document.querySelector('main,[role="main"]');
     for (let p = grid?.parentElement; p && p !== document.body; p = p.parentElement) {
       const nav = [...p.children].find(n => !n.contains(grid) &&
         n.querySelector('a[href="/home"]') && n.querySelector('a[href="/notifications"], a[href="/explore"]'));
@@ -2748,6 +2779,19 @@
     const primary = getPrimaryColumn();
     const active = new Set();
     if (primary && settings.adaptiveWidth && document.documentElement.hasAttribute('data-cleanbird-layout-ready')) {
+      if (columnDiscovery.method === 'semantic outer grid' &&
+          /^\/[^/]+\/(?:followers|following|verified_followers|followers_you_follow)(?:\/|$)/i.test(location.pathname)) {
+        // Followers pages contain user cards rather than posts. Release
+        // the common list/tab wrappers, not the follow buttons themselves.
+        for (const anchor of primary.querySelectorAll('[role="tablist"], [role="region"], [data-testid="UserCell"]')) {
+          const start = anchor.matches('[data-testid="UserCell"]') ? anchor.parentElement : anchor;
+          for (let layer = start; layer && layer !== primary; layer = layer.parentElement) {
+            if (layer.matches('button,a,[role="button"],[role="dialog"]')) break;
+            active.add(layer);
+            if (layer.dataset.cleanbirdFeedLayer !== 'true') layer.dataset.cleanbirdFeedLayer = 'true';
+          }
+        }
+      }
       for (const article of primary.querySelectorAll('article[data-testid="tweet"], [role="article"]')) {
         for (let layer = article; layer && layer !== primary; layer = layer.parentElement) {
           active.add(layer);
@@ -2844,7 +2888,7 @@
     const postButton = header.querySelector('[data-testid="SideNav_NewTweet_Button"]') ||
       controls.find(el => /^(post|compose post|new post)$/i.test(normalizedText(el)) || /^(?:compose|new post)$/i.test(el.getAttribute('aria-label') || ''));
     const accountButton = header.querySelector('[data-testid="SideNav_AccountSwitcher_Button"]') ||
-      controls.find(el => /account (?:menu|switcher)|switch accounts/i.test(el.getAttribute('aria-label') || '') ||
+      controls.find(el => /account (?:menu|switcher|options)|switch accounts|more account options/i.test(el.getAttribute('aria-label') || '') ||
         (el.matches('button,[role="button"]') && /(?:^|\s)@[a-z0-9_]{1,15}(?:\s|$)/i.test(el.textContent || '')));
     if (!postButton || !accountButton || postButton.contains(accountButton)) return;
 
@@ -2908,6 +2952,90 @@
     return found.filter(a => !found.some(b => a !== b && b.node.contains(a.node) && Math.abs(a.w-b.w)<8 && Math.abs(a.h-b.h)<8));
   }
 
+  const orphanLauncherFingerprints = new WeakMap();
+  function orphanLauncherFingerprint(node) {
+    return JSON.stringify([normalizedText(node), ...[node, ...node.querySelectorAll('svg,img,canvas,[aria-label],[title],a[href]')].map(el =>
+      [el.tagName, el.getAttribute('aria-label'), el.getAttribute('title'), el.getAttribute('href'), el.getAttribute('src')])]);
+  }
+
+  function orphanLauncherPair() {
+    if (!settings.hideGrok || !settings.hideChat) return [];
+    const excluded = OWN_UI + ', ' + TWEET + ', header, nav, aside, [role="dialog"], [aria-modal="true"], [role="menu"]';
+    const nodes = new Set();
+    // The shells can be plain DIVs inside a viewport-sized fixed layer.
+    // Sample only the narrow lower-right region, including ancestors of the hit.
+    for (const right of [28, 44, 60]) {
+      for (let bottom = 22; bottom <= 176; bottom += 12) {
+        for (const hit of document.elementsFromPoint(innerWidth - right, innerHeight - bottom)) {
+          for (let n = hit, depth = 0; n && n !== document.body && depth < 9; n = n.parentElement, depth++) nodes.add(n);
+        }
+      }
+    }
+    // Hit-testing omits pointer-events:none shells. Include the local portal
+    // subtree and inline-fixed layers used by the floating controls.
+    for (const layer of document.querySelectorAll('#layers, [style*="position: fixed"], [style*="position:fixed"]')) {
+      if (layer.closest(excluded)) continue;
+      nodes.add(layer);
+      for (const n of layer.querySelectorAll('div,button,[role="button"]')) nodes.add(n);
+    }
+    const candidates = [];
+    for (const node of nodes) {
+      if (node.closest(excluded) || node.matches('main,[role="main"]') || node.querySelector('main,[role="main"],' + TWEET)) continue;
+      const r = node.getBoundingClientRect(), css = getComputedStyle(node);
+      const right = innerWidth - r.right, bottom = innerHeight - r.bottom;
+      if (r.width < 44 || r.width > 70 || r.height < 44 || r.height > 70 ||
+          Math.abs(r.width - r.height) > 4 || right < 0 || right > 45 || bottom < 0 || bottom > 155 ||
+          css.visibility === 'hidden' || css.display === 'none') continue;
+      const radius = parseFloat(css.borderTopLeftRadius) || 0;
+      if (radius < r.width * .4 && !css.borderTopLeftRadius.includes('%')) continue;
+      // Retain visible/interactive unrelated controls, even icon-only controls.
+      if (normalizedText(node) || node.querySelector('input,textarea,select,[contenteditable="true"]')) continue;
+      const identities = [node, ...node.querySelectorAll('[aria-label],[title],[data-testid],a[href]')];
+      if (identities.some(n => (n.getAttribute('aria-label') || n.getAttribute('title') || n.getAttribute('href')) && !floatingLauncherKind(n))) continue;
+      const glyph = [...node.querySelectorAll('svg,img,canvas')].some(el => {
+        const st = getComputedStyle(el), box = el.getBoundingClientRect();
+        return st.visibility !== 'hidden' && st.display !== 'none' && Number(st.opacity) !== 0 && box.width > 2 && box.height > 2;
+      });
+      if (glyph) continue;
+      let fixed = null;
+      for (let n = node; n && n !== document.body; n = n.parentElement) {
+        if (getComputedStyle(n).position === 'fixed') { fixed = n; break; }
+      }
+      if (!fixed || fixed.closest(excluded)) continue;
+      candidates.push({node, r, right, bottom, fixed, radius, background: css.backgroundColor, border: css.borderTopColor});
+    }
+    const distinct = candidates.filter(a => !candidates.some(b => a !== b && b.node.contains(a.node) && Math.abs(a.r.width - b.r.width) < 4 && Math.abs(a.r.height - b.r.height) < 4));
+    for (const upper of distinct) for (const lower of distinct) {
+      const gap = lower.r.top - upper.r.bottom;
+      if (upper.node === lower.node || upper.node.contains(lower.node) || lower.node.contains(upper.node) ||
+          lower.bottom > 40 || gap < 5 || gap > 26 || Math.abs(upper.right - lower.right) > 4 ||
+          Math.abs(upper.r.width - lower.r.width) > 4 || upper.background !== lower.background || upper.border !== lower.border) continue;
+      return [upper.node, lower.node];
+    }
+    return [];
+  }
+
+  function updateOrphanLaunchers(active) {
+    // A geometry-based fallback requires both hide switches, a matched pair,
+    // and no visible glyph or unrelated accessible name. Keep the exact nodes
+    // while hidden so later scans do not oscillate between shown and hidden.
+    const oldPair = [...document.querySelectorAll('[data-cleanbird-orphan-launcher]')];
+    if (settings.hideGrok && settings.hideChat && oldPair.length === 2 && oldPair.every(old =>
+      orphanLauncherFingerprints.get(old) === orphanLauncherFingerprint(old) &&
+      !old.closest(OWN_UI + ', [role="dialog"], [aria-modal="true"]'))) {
+      for (const old of oldPair) { active.add(old); hideElement(old); }
+      return;
+    }
+    for (const old of oldPair) delete old.dataset.cleanbirdOrphanLauncher;
+    for (const node of orphanLauncherPair()) {
+      node.dataset.cleanbirdOrphanLauncher = 'true';
+      orphanLauncherFingerprints.set(node, orphanLauncherFingerprint(node));
+      active.add(node);
+      recordBlockedElement('clutter', node, 'blank-corner-launcher');
+      hideElement(node);
+    }
+  }
+
   function updateFloatingLauncherShells(active) {
     for (const old of document.querySelectorAll('[data-cleanbird-launcher-kind]')) {
       const kind = old.dataset.cleanbirdLauncherKind;
@@ -2965,6 +3093,7 @@
       hideElement(target);
     }
     updateFloatingLauncherShells(active);
+    updateOrphanLaunchers(active);
     for (const old of document.querySelectorAll('[data-cleanbird-floating-clutter="true"]')) {
       if (!active.has(old)) delete old.dataset.cleanbirdFloatingClutter;
     }
@@ -3083,20 +3212,21 @@
     };
     if (!root) { set(null, null, 'no main landmark'); return; }
     const semanticPost = root.querySelector('[role="article"]');
-    if (!nativePrimary && semanticPost) {
+    if (!nativePrimary) {
       const direct = (node, parent) => {
         for (let n = node; n && n !== parent; n = n.parentElement) if (n.parentElement === parent) return n;
         return null;
       };
-      const homeTabs = root.querySelector('[role="tablist"]');
-      let primary = semanticPost.parentElement;
+      const homeTabs = route === '/home' ? root.querySelector('[role="tablist"]') : null;
+      let primary = semanticPost?.parentElement || root;
       while (primary && primary !== root && homeTabs && !primary.contains(homeTabs)) primary = primary.parentElement;
       if (!primary || primary === root) primary = direct(semanticPost, root) || root;
+      const semanticPrimary = route === '/home' ? primary : root;
       const prior = columnDiscovery;
       if (prior.method === 'semantic outer grid' && prior.main === root && prior.route === route &&
           prior.sidebar?.isConnected && prior.grid?.isConnected && prior.feedSlot?.contains(root) &&
           prior.grid.contains(prior.sidebar) && prior.grid.contains(prior.feedSlot)) {
-        set(primary, prior.sidebar, prior.method);
+        set(semanticPrimary, prior.sidebar, prior.method);
         Object.assign(columnDiscovery, { grid: prior.grid, feedSlot: prior.feedSlot });
         return;
       }
@@ -3108,19 +3238,21 @@
         const peers = [...grid.children].filter(n => n !== feedSlot && !n.closest(OWN_UI));
         const side = peers.find(n => {
           if (n.contains(root) || n.querySelector('nav a[href="/home"], a[href="/home"][aria-label]')) return false;
+          // Without a post anchor, require a real complementary landmark.
+          if (!semanticPost && !n.matches('aside, [role="complementary"]') && !n.querySelector('aside, [role="complementary"]')) return false;
           const txt = normalizedText(n);
-          return txt.includes("what's happening") || txt.includes("today's news") ||
+          return n.matches('aside, [role="complementary"]') || txt.includes('relevant people') ||
+            txt.includes("what's happening") || txt.includes("today's news") ||
             txt.includes('subscribe to premium') || !!n.querySelector('aside, [role="complementary"], [role="search"], input[placeholder*="search" i], input[aria-label*="search" i]');
         });
         if (!side) continue;
         const other = peers.filter(n => n !== side && getComputedStyle(n).display !== 'none' && n.getBoundingClientRect().width > 40 && n.getBoundingClientRect().height > 40);
         if (other.length) continue;
-        set(primary, side, 'semantic outer grid');
+        set(semanticPrimary, side, 'semantic outer grid');
         Object.assign(columnDiscovery, { grid, feedSlot });
         return;
       }
-      set(primary, null, 'semantic feed; sidebar unresolved');
-      return;
+      if (semanticPost) { set(primary, null, 'semantic feed; sidebar unresolved'); return; }
     }
     if (nativePrimary && root.contains(nativePrimary)) {
       set(nativePrimary, nativeSidebar && root.contains(nativeSidebar) ? nativeSidebar : null, 'native test id');
@@ -3632,7 +3764,9 @@
           containsMain: !!main && child.contains(main), hasHome: !!child.querySelector('a[href="/home"]'),
           hasNews: /today.s news|what.s happening|subscribe to premium/.test(normalizedText(child)) })) });
     }
-    const data = { version: '1.6.1-test7', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
+    const data = { version: '1.6.1-test8', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
+      orphanLaunchersHidden: document.querySelectorAll('[data-cleanbird-orphan-launcher]').length,
+      routeType: isPostRoute(location.pathname) ? 'post' : location.pathname === '/home' ? 'home' : 'other',
       floatingLaunchers: floatingLauncherShells().map(({node, ...item}) => ({...item, tag: node.tagName, role: node.getAttribute('role'), label: node.getAttribute('aria-label'), title: node.getAttribute('title'), testId: node.getAttribute('data-testid')})),
       hideRightSidebar: settings.hideRightSidebar, viewportShell: document.querySelector('[data-cleanbird-viewport-shell]') ? describe(document.querySelector('[data-cleanbird-viewport-shell]')) : null,
       layoutReady: root.hasAttribute('data-cleanbird-layout-ready'), gridPaths,
