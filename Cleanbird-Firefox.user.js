@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cleanbird for X
 // @namespace    https://github.com/buttocks/cleanbird-for-x/greasy-fork
-// @version      1.6.1-test9
+// @version      1.6.1-test10
 // @description  Configurable X cleanup with expanded timeline, navigation, engagement, and UI controls.
 // @license      MIT
 // @homepageURL  https://github.com/buttocks/cleanbird-for-x
@@ -1361,7 +1361,23 @@
       html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-grid-slot="feed"] { grid-column: 1 !important; }
       html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-grid-slot="content"],
       html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-grid-slot="side"] { grid-column: 2 !important; }
-      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] main[data-cleanbird-semantic-main] {
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-grid="flat"] {
+        display: grid !important;
+        grid-template-columns: var(--cleanbird-left-width) minmax(0, var(--cleanbird-feed-width)) var(--cleanbird-grid-gap, 0px) minmax(0, var(--cleanbird-sidebar-width)) !important;
+        column-gap: 0 !important;
+        align-items: start !important;
+        width: 100% !important;
+        max-width: none !important;
+        min-width: 0 !important;
+        box-sizing: border-box !important;
+      }
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-grid="flat"] > [data-cleanbird-grid-slot="feed"] {
+        grid-column: 2 !important;
+      }
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] [data-cleanbird-grid="flat"] > [data-cleanbird-grid-slot="side"] {
+        grid-column: 4 !important;
+      }
+      html[data-cleanbird-adaptiveWidth][data-cleanbird-layout-ready][data-cleanbird-semantic-grid] :is(main, [role="main"])[data-cleanbird-semantic-main] {
         width: 100% !important;
         max-width: 100% !important;
         min-width: 0 !important;
@@ -2636,6 +2652,7 @@
     if (native && !getPrimaryColumn()?.contains(native)) return native;
     const marked = document.querySelector('[data-cleanbird-grid-slot="nav"]');
     if (marked) return marked;
+    if (columnDiscovery.flatNav?.isConnected) return columnDiscovery.flatNav;
     const grid = columnDiscovery.grid || columnDiscovery.main || document.querySelector('main,[role="main"]');
     for (let p = grid?.parentElement; p && p !== document.body; p = p.parentElement) {
       const nav = [...p.children].find(n => !n.contains(grid) &&
@@ -2823,7 +2840,9 @@
           }
         }
       }
-      for (const article of primary.querySelectorAll('article[data-testid="tweet"], [role="article"]')) {
+      const feedArticles = isPostRoute(location.pathname) ? TWEET + ', article' : TWEET;
+      for (const article of primary.querySelectorAll(feedArticles)) {
+        if (article.parentElement?.closest(feedArticles)) continue;
         for (let layer = article; layer && layer !== primary; layer = layer.parentElement) {
           active.add(layer);
           if (layer.dataset.cleanbirdFeedLayer !== 'true') layer.dataset.cleanbirdFeedLayer = 'true';
@@ -3228,11 +3247,40 @@
     }
   }
 
+  function directColumn(node, parent) {
+    for (let n = node; n && n !== parent; n = n.parentElement) {
+      if (n.parentElement === parent) return n;
+    }
+    return null;
+  }
+
+  function isHorizontalColumnLayout(node) {
+    const css = getComputedStyle(node);
+    return /grid/.test(css.display) ||
+      (/flex/.test(css.display) && /^row(?:-reverse)?$/.test(css.flexDirection));
+  }
+
+  function isNavigationColumn(node) {
+    return Boolean(node?.querySelector('a[href="/home"]') &&
+      node.querySelector('a[href="/notifications"], a[href="/explore"]'));
+  }
+
+  function isSubstantialColumn(node) {
+    const rect = node.getBoundingClientRect();
+    return getComputedStyle(node).display !== 'none' && rect.width > 40 && rect.height > 40;
+  }
+
+  function isExplicitSidebarColumn(node) {
+    const selector = 'aside,[role="complementary"],[data-testid="sidebarColumn"]';
+    return node.matches(selector) || Boolean(node.querySelector(selector));
+  }
+
   function discoverColumns() {
     const route = location.pathname;
-    const main = document.querySelector('main, [role="main"]');
-    const nativePrimary = document.querySelector('[data-testid="primaryColumn"]');
-    const nativeSidebar = document.querySelector('[data-testid="sidebarColumn"]');
+    const mains = [...document.querySelectorAll('main, [role="main"]')].filter(node => !node.closest('[role="dialog"],[aria-modal="true"]'));
+    const main = mains.find(node => isVisibleElement(node)) || mains[0];
+    const nativePrimary = main?.querySelector('[data-testid="primaryColumn"]') || (!main ? document.querySelector('[data-testid="primaryColumn"]') : null);
+    const nativeSidebar = main?.querySelector('[data-testid="sidebarColumn"]') || document.querySelector('[data-testid="sidebarColumn"]');
     const root = main || nativePrimary?.closest('main, [role="main"]');
     const set = (primary, sidebar, method) => {
       columnDiscovery = { primary, sidebar, main: root, method, route };
@@ -3242,48 +3290,62 @@
       }
     };
     if (!root) { set(null, null, 'no main landmark'); return; }
-    const semanticPost = root.querySelector('[role="article"]');
-    if (!nativePrimary) {
-      const direct = (node, parent) => {
-        for (let n = node; n && n !== parent; n = n.parentElement) if (n.parentElement === parent) return n;
-        return null;
-      };
+    const semanticPost = root.querySelector(TWEET + ', article');
+    // On the semantic presentation MAIN and the complementary column are
+    // siblings. X can switch grid/flex structures when opening a conversation.
+    // Preserve the exact verified pair across SPA route changes, provided the
+    // same nodes remain direct siblings and the sidebar is still a sidebar.
+    if (!nativePrimary || !nativeSidebar || !root.contains(nativeSidebar)) {
       const homeTabs = route === '/home' ? root.querySelector('[role="tablist"]') : null;
       let primary = semanticPost?.parentElement || root;
       while (primary && primary !== root && homeTabs && !primary.contains(homeTabs)) primary = primary.parentElement;
-      if (!primary || primary === root) primary = direct(semanticPost, root) || root;
+      if (!primary || primary === root) primary = directColumn(semanticPost, root) || root;
       const semanticPrimary = route === '/home' ? primary : root;
       const prior = columnDiscovery;
-      if (prior.method === 'semantic outer grid' && prior.main === root && prior.route === route &&
+      if (prior.method === 'semantic outer grid' && prior.main === root &&
           prior.sidebar?.isConnected && prior.grid?.isConnected && prior.feedSlot?.contains(root) &&
-          prior.grid.contains(prior.sidebar) && prior.grid.contains(prior.feedSlot)) {
-        set(semanticPrimary, prior.sidebar, prior.method);
-        Object.assign(columnDiscovery, { grid: prior.grid, feedSlot: prior.feedSlot });
-        return;
+          prior.sidebar.parentElement === prior.grid && prior.feedSlot.parentElement === prior.grid &&
+          (!prior.flatNav || (prior.flatNav.parentElement === prior.grid && isNavigationColumn(prior.flatNav))) &&
+          (isExplicitSidebarColumn(prior.sidebar) || /relevant people|what.s happening|today.s news|subscribe to premium/.test(normalizedText(prior.sidebar)))) {
+        const grid = prior.grid, feedSlot = prior.feedSlot, flatNav = prior.flatNav;
+        const other = [...grid.children].filter(n => n !== prior.sidebar && n !== feedSlot && n !== flatNav &&
+          !n.closest(OWN_UI) && isSubstantialColumn(n));
+        if (!other.length) {
+          set(semanticPrimary, prior.sidebar, prior.method);
+          Object.assign(columnDiscovery, { grid, feedSlot, flatNav });
+          return;
+        }
       }
-      // The sidebar is outside MAIN on the semantic layout. Walk up to a
-      // grid with a separate news/search branch; never mistake navigation for it.
       for (let grid = root.parentElement; grid && grid !== document.body; grid = grid.parentElement) {
-        if (!/grid/.test(getComputedStyle(grid).display)) continue;
-        const feedSlot = direct(root, grid);
+        if (!isHorizontalColumnLayout(grid)) continue;
+        const feedSlot = directColumn(root, grid);
         const peers = [...grid.children].filter(n => n !== feedSlot && !n.closest(OWN_UI));
+        const css = getComputedStyle(grid);
         const side = peers.find(n => {
-          if (n.contains(root) || n.querySelector('nav a[href="/home"], a[href="/home"][aria-label]')) return false;
-          // Without a post anchor, require a real complementary landmark.
-          if (!semanticPost && !n.matches('aside, [role="complementary"]') && !n.querySelector('aside, [role="complementary"]')) return false;
+          if (n.contains(root) || isNavigationColumn(n)) return false;
+          const explicit = isExplicitSidebarColumn(n) || (nativeSidebar && n.contains(nativeSidebar));
+          // A flex layout or an empty/people-only feed needs an actual
+          // complementary landmark, never merely a search-related word.
+          if (!explicit && (!semanticPost || !/grid/.test(css.display))) return false;
           const txt = normalizedText(n);
-          return n.matches('aside, [role="complementary"]') || txt.includes('relevant people') ||
-            txt.includes("what's happening") || txt.includes("today's news") ||
-            txt.includes('subscribe to premium') || !!n.querySelector('aside, [role="complementary"], [role="search"], input[placeholder*="search" i], input[aria-label*="search" i]');
+          if (!explicit && !/relevant people|what.s happening|today.s news|subscribe to premium/.test(txt) &&
+              !n.querySelector('[role="search"], input[placeholder*="search" i], input[aria-label*="search" i]')) return false;
+          if (!/grid/.test(css.display) && isSubstantialColumn(n) && isSubstantialColumn(feedSlot)) {
+            const sideRect = n.getBoundingClientRect(), feedRect = feedSlot.getBoundingClientRect();
+            if (sideRect.left < feedRect.right - 40) return false;
+          }
+          return true;
         });
         if (!side) continue;
-        const other = peers.filter(n => n !== side && getComputedStyle(n).display !== 'none' && n.getBoundingClientRect().width > 40 && n.getBoundingClientRect().height > 40);
+        const flatNav = peers.find(n => n !== side && isNavigationColumn(n));
+        const other = peers.filter(n => n !== side && n !== flatNav && isSubstantialColumn(n));
         if (other.length) continue;
         set(semanticPrimary, side, 'semantic outer grid');
-        Object.assign(columnDiscovery, { grid, feedSlot });
+        Object.assign(columnDiscovery, { grid, feedSlot, flatNav });
         return;
       }
-      if (semanticPost) { set(primary, null, 'semantic feed; sidebar unresolved'); return; }
+      // Fall through to the internal-sidebar/native layout discovery. Never
+      // give up just because a post was found but its outer ASIDE was not.
     }
     if (nativePrimary && root.contains(nativePrimary)) {
       set(nativePrimary, nativeSidebar && root.contains(nativeSidebar) ? nativeSidebar : null, 'native test id');
@@ -3297,7 +3359,7 @@
       !node.closest('article, [role="article"], [role="dialog"]') && post && node.contains(post));
     const tabs = [...root.querySelectorAll('[role="tablist"]')].find(node =>
       [...node.querySelectorAll('[role="tab"]')].some(tab => /^(following|for you)$/i.test(tabLabel(tab))));
-    const feedAnchor = timeline || post || (route === '/home' ? tabs : null);
+    const feedAnchor = timeline || post || semanticPost || (route === '/home' ? tabs : null);
     if (!feedAnchor) { set(null, null, 'no feed landmark'); return; }
     const common = (a, b) => {
       for (let n = a; n && root.contains(n); n = n.parentElement) if (n.contains(b)) return n;
@@ -3326,9 +3388,11 @@
       return;
     }
     // Keep a proven sidebar while hidden, when its geometry is zero.
-    if (columnDiscovery.route === route && columnDiscovery.main === root &&
+    if (columnDiscovery.main === root &&
+        columnDiscovery.method === 'semantic side-by-side columns' &&
         columnDiscovery.primary?.isConnected && columnDiscovery.primary.contains(feedAnchor) &&
-        (!columnDiscovery.sidebar || columnDiscovery.sidebar.isConnected)) {
+        columnDiscovery.sidebar?.isConnected && root.contains(columnDiscovery.sidebar) &&
+        !columnDiscovery.primary.contains(columnDiscovery.sidebar)) {
       set(columnDiscovery.primary, columnDiscovery.sidebar, columnDiscovery.method);
       return;
     }
@@ -3365,30 +3429,35 @@
     let viewportShell = null;
     if (ready && semantic) {
       const grid = columnDiscovery.grid;
-      markGrid.set(grid, 'inner'); markSlot.set(columnDiscovery.feedSlot, 'feed'); markSlot.set(sidebar, 'side');
+      const flatNav = columnDiscovery.flatNav;
+      markGrid.set(grid, flatNav ? 'flat' : 'inner');
+      markSlot.set(columnDiscovery.feedSlot, 'feed');
+      markSlot.set(sidebar, 'side');
       main.setAttribute('data-cleanbird-semantic-main', 'true');
-      const direct = (node, parent) => {
-        for (let n = node; n && n !== parent; n = n.parentElement) if (n.parentElement === parent) return n;
-        return null;
-      };
-      for (let p = grid.parentElement; p && p !== document.body; p = p.parentElement) {
-        markShell.add(p);
-        if (!/grid/.test(getComputedStyle(p).display)) continue;
-        const content = direct(grid, p);
-        const nav = [...p.children].find(n => n !== content &&
-          n.querySelector('a[href="/home"]') && n.querySelector('a[href="/notifications"], a[href="/explore"]'));
-        if (nav) {
-          const other = [...p.children].filter(n => n !== content && n !== nav && getComputedStyle(n).display !== 'none' && n.getBoundingClientRect().width > 40 && n.getBoundingClientRect().height > 40);
-          if (!other.length) {
-            markGrid.set(p, 'outer'); markSlot.set(nav, 'nav'); markSlot.set(content, 'content');
-            // The outer grid is itself inside a fixed-width shell (1280px on current X).
-            // Follow the single app ancestry beyond that grid, without touching BODY.
-            for (let shell = p.parentElement; shell && shell !== document.body && shell !== root; shell = shell.parentElement) {
-              markShell.add(shell);
-              viewportShell = shell;
+      if (flatNav) {
+        markSlot.set(flatNav, 'nav');
+        for (let shell = grid.parentElement; shell && shell !== document.body && shell !== root; shell = shell.parentElement) {
+          markShell.add(shell);
+          viewportShell = shell;
+        }
+      } else {
+        for (let p = grid.parentElement; p && p !== document.body; p = p.parentElement) {
+          markShell.add(p);
+          if (!isHorizontalColumnLayout(p)) continue;
+          const content = directColumn(grid, p);
+          const nav = [...p.children].find(n => n !== content && isNavigationColumn(n));
+          if (nav) {
+            const other = [...p.children].filter(n => n !== content && n !== nav && isSubstantialColumn(n));
+            if (!other.length) {
+              markGrid.set(p, 'outer'); markSlot.set(nav, 'nav'); markSlot.set(content, 'content');
+              // Release the viewport-width wrapper above the verified layout.
+              for (let shell = p.parentElement; shell && shell !== document.body && shell !== root; shell = shell.parentElement) {
+                markShell.add(shell);
+                viewportShell = shell;
+              }
             }
+            break;
           }
-          break;
         }
       }
     }
@@ -3406,7 +3475,7 @@
       while (node && second && !node.contains(second)) node = node.parentElement;
       return node;
     };
-    const header = document.querySelector('header[role="banner"]');
+    const header = getNavigationRoot();
     const layout = sidebar && main.contains(sidebar) ? commonAncestor(primary, sidebar) : primary.parentElement;
     const marked = { cleanbirdLayout: new Set(), cleanbirdShell: new Set(), cleanbirdColumnPath: new Set() };
     const mark = (node, key, value = 'true') => {
@@ -3459,7 +3528,7 @@
       : settings.compactSidebars
         ? scale(225, viewport * 0.132, 285)
         : scale(260, viewport * 0.16, 340);
-    const outerGrid = [...markGrid].find(([, kind]) => kind === 'outer')?.[0];
+    const outerGrid = [...markGrid].find(([, kind]) => kind === 'outer' || kind === 'flat')?.[0];
     // Without a verified nav grid, leave its natural allocation intact.
     const gridBudget = semantic && !outerGrid ? Math.max(320, columnDiscovery.grid.parentElement?.getBoundingClientRect().width || 1024) : Infinity;
     const availableMain = Math.min(gridBudget, Math.max(320, viewport - leftWidth - viewportGutter - 16));
@@ -3802,7 +3871,7 @@
         top: Math.round(node.getBoundingClientRect().top), height: node.clientHeight,
         scrollHeight: node.scrollHeight, scrollTop: Math.round(node.scrollTop) };
     };
-    const data = { version: '1.6.1-test9', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
+    const data = { version: '1.6.1-test10', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
       independentScroll: settings.independentScroll,
       scrollRegions: {
         page: scrollState(document.scrollingElement),
@@ -3816,6 +3885,7 @@
       hideRightSidebar: settings.hideRightSidebar, viewportShell: document.querySelector('[data-cleanbird-viewport-shell]') ? describe(document.querySelector('[data-cleanbird-viewport-shell]')) : null,
       layoutReady: root.hasAttribute('data-cleanbird-layout-ready'), gridPaths,
       discovery: columnDiscovery.method,
+      flatLayout: Boolean(columnDiscovery.flatNav),
       nativePrimary: !!document.querySelector('[data-testid="primaryColumn"]'),
       nativeSidebar: !!document.querySelector('[data-testid="sidebarColumn"]'),
       main: main ? describe(main) : null,
