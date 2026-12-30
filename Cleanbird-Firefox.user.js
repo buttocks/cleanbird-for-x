@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Cleanbird for X
 // @namespace    https://github.com/buttocks/cleanbird-for-x/greasy-fork
-// @version      1.6.1-test10
+// @version      1.6.1-test11
 // @description  Configurable X cleanup with expanded timeline, navigation, engagement, and UI controls.
 // @license      MIT
 // @homepageURL  https://github.com/buttocks/cleanbird-for-x
@@ -1959,6 +1959,11 @@
   function hideElement(element) {
     if (!element || element.closest(OWN_UI) || element === getPrimaryColumn() || (getPrimaryColumn() && element.contains(getPrimaryColumn())) || element.matches('html, body, main, [role="main"], [data-testid="primaryColumn"], [role="tablist"]')) return;
     if (element.querySelector('main, [data-testid="primaryColumn"], [role="tablist"]')) return;
+    // Do not hide native modal roots, their containing layers, or any
+    // part of a recognized Premium dialog. Native dismissal owns cleanup.
+    if (element.matches(PREMIUM_DIALOG_SELECTOR) || element.querySelector(PREMIUM_DIALOG_SELECTOR)) return;
+    const nativeDialog = element.closest(PREMIUM_DIALOG_SELECTOR);
+    if (nativeDialog && premiumNagCopy(nativeDialog)) return;
     if (pendingHidden) pendingHidden.add(element);
     else if (element.dataset.cleanbirdHidden !== 'true') element.dataset.cleanbirdHidden = 'true';
   }
@@ -2068,6 +2073,137 @@
       const text = normalizedText(candidate);
       if (text.includes('add an existing account') && text.includes('log out')) {
         candidate.dataset.cleanbirdAccountMenu = 'true';
+      }
+    }
+  }
+
+  // Premium nags must be dismissed through X's own close handler. Hiding
+  // a modal leaves its backdrop, scroll lock and React focus trap alive.
+  const PREMIUM_DIALOG_SELECTOR = '[role="dialog"], [aria-modal="true"], [data-testid="sheetDialog"], [data-testid="confirmationSheet"]';
+  const PREMIUM_CLOSE_SELECTOR = 'button, [role="button"], a[href]';
+  const premiumDismissAttempts = new WeakMap();
+  let premiumIntentUntil = 0;
+  let premiumReturnRoute = '';
+  let premiumRouteObservedAt = 0;
+  let premiumDismissed = 0;
+  let premiumRouteReturns = 0;
+
+  function isPremiumSignupRoute(route) {
+    return /^\/i\/premium_sign_up(?:[/?#]|$)/i.test(String(route || ''));
+  }
+
+  function isPremiumRoute(route) {
+    return /^\/i\/(?:premium(?:_sign_up|-business)?|verified-orgs-signup)(?:[/?#]|$)/i.test(String(route || ''));
+  }
+
+  function premiumNagCopy(node) {
+    if (!node || node.closest(OWN_UI + ', ' + TWEET)) return false;
+    // Never interpret a user's post, composer, message or editable content as a nag.
+    if (node.querySelector(TWEET + ', [contenteditable="true"], textarea, [data-testid="tweetTextarea_0"]')) return false;
+    const copy = normalizedText(node);
+    const title = [...node.querySelectorAll('h1,h2,h3,[role="heading"],span,div')].some(el =>
+      normalizedText(el) === 'the ultimate ai subscription' &&
+      ![...el.children].some(child => normalizedText(child) === 'the ultimate ai subscription'));
+    const tierCount = ['plus', 'premium', 'super', 'ultra'].filter(tier =>
+      new RegExp('\\b' + tier + '\\b', 'i').test(copy)).length;
+    if (title && tierCount >= 2) return true;
+    // Legacy upsells require both a recognizable headline and subscription CTA.
+    const legacy = [...node.querySelectorAll('h1,h2,h3,[role="heading"],span')].some(el =>
+      /^(subscribe to (?:x )?premium|upgrade to (?:x )?premium|unlock more with (?:x )?premium|get (?:x )?premium)$/.test(normalizedText(el)));
+    return legacy && [...node.querySelectorAll(PREMIUM_CLOSE_SELECTOR)].some(el =>
+      /^(subscribe(?: now)?|upgrade(?: now)?|get premium|get x premium)$/.test(normalizedText(el)));
+  }
+
+  function premiumCloseControl(node) {
+    return [...node.querySelectorAll(PREMIUM_CLOSE_SELECTOR)].find(el => {
+      if (el.matches(':disabled, [aria-disabled="true"]') || !isVisibleElement(el)) return false;
+      const label = (el.getAttribute('aria-label') || el.getAttribute('title') || normalizedText(el)).trim().toLowerCase();
+      const id = (el.getAttribute('data-testid') || '').toLowerCase();
+      // No generic "back", primary CTA or arbitrary button clicks.
+      return /^(close(?: dialog| modal| subscription)?|dismiss|not now|no thanks|maybe later)$/.test(label) ||
+        /^(app-bar-close|closebutton|close-button|sheetdialogclose|modalclose|dismissbutton)$/.test(id);
+    });
+  }
+
+  function premiumNagDialogs() {
+    const candidates = [...document.querySelectorAll(PREMIUM_DIALOG_SELECTOR)];
+    // Some X experiments use a fixed portal without ARIA dialog semantics.
+    // Inspect only direct portal children, never the timeline or whole page.
+    const layers = document.querySelector('#layers');
+    if (layers) candidates.push(...[...layers.children].filter(node =>
+      !node.querySelector(PREMIUM_DIALOG_SELECTOR) &&
+      !node.matches('main, [role="main"]') && !node.querySelector('main, [role="main"]')));
+    const matching = candidates.filter(premiumNagCopy);
+    return matching.filter(node => !matching.some(other => other !== node && node.contains(other)));
+  }
+
+  function installPremiumNavigationGuard() {
+    const noteIntent = event => {
+      if (!event.isTrusted) return;
+      if (event.type === 'keydown' && !['Enter', ' '].includes(event.key)) return;
+      const target = event.target?.closest?.(PREMIUM_CLOSE_SELECTOR);
+      if (!target || target.closest(OWN_UI)) return;
+      const href = target.getAttribute('href') || '';
+      let path = '';
+      try { const url = new URL(href, location.href); if (url.origin === location.origin) path = url.pathname; } catch (_) {}
+      const label = normalizedText(target);
+      if (isPremiumRoute(path) || /^(premium|x premium|premium business|subscribe(?: to (?:x )?premium)?|upgrade(?: to (?:x )?premium)?|get (?:x )?premium)$/.test(label)) {
+        premiumIntentUntil = Date.now() + 10000;
+        premiumReturnRoute = '';
+      }
+    };
+    document.addEventListener('click', noteIntent, true);
+    document.addEventListener('keydown', noteIntent, true);
+  }
+
+  function observePremiumRoute(previous, next) {
+    if (!isPremiumSignupRoute(next)) {
+      premiumReturnRoute = '';
+      return;
+    }
+    if (previous && previous.startsWith('/') && !previous.startsWith('//') &&
+        !isPremiumRoute(previous) && !/^\/(?:i\/flow|login|logout)(?:[/?#]|$)/i.test(previous) &&
+        Date.now() >= premiumIntentUntil) {
+      premiumReturnRoute = previous;
+      premiumRouteObservedAt = Date.now();
+    }
+  }
+
+  function updatePremiumDialogs() {
+    if (!settings.hidePremium || Date.now() < premiumIntentUntil) return;
+    // Do not auto-close a direct or intentionally opened subscription page.
+    if (isPremiumRoute(location.pathname) && !premiumReturnRoute) return;
+    const dialogs = premiumNagDialogs();
+    // A legitimate top-level dialog (composer, media viewer, etc.) wins.
+    const other = [...document.querySelectorAll(PREMIUM_DIALOG_SELECTOR)].some(node =>
+      !node.closest(OWN_UI) && isVisibleElement(node) &&
+      !dialogs.some(nag => nag.contains(node) || node.contains(nag)));
+    if (other || (panel && !panel.hidden) || document.fullscreenElement) return;
+    for (const dialog of dialogs) {
+      const close = premiumCloseControl(dialog);
+      if (!close || premiumDismissAttempts.get(dialog) === close) continue;
+      premiumDismissAttempts.set(dialog, close);
+      recordBlockedElement('clutter', dialog, 'premium-dialog-dismissed');
+      premiumDismissed++;
+      close.click();
+      // Let X unwind all its own locks; never delete its portal or unlock
+      // the document globally. Re-scan after the native handler settles.
+      setTimeout(queueScan, 300);
+      return;
+    }
+    // A full-page, unsolicited SPA signup route may have no usable close.
+    // Leave explicit/direct visits alone; return only to a route we observed
+    // in this tab and only after matching actual promotional page content.
+    if (premiumReturnRoute && isPremiumSignupRoute(location.pathname) &&
+        Date.now() - premiumRouteObservedAt > 1200) {
+      const main = document.querySelector('main, [role="main"]');
+      // For the full-screen portal variant the known promo dialog is the
+      // scope. Prefer its own close above, with time for it to complete.
+      if ((main && premiumNagCopy(main)) || dialogs.length) {
+        const previous = premiumReturnRoute;
+        premiumReturnRoute = '';
+        premiumRouteReturns++;
+        location.replace(previous);
       }
     }
   }
@@ -3804,8 +3940,9 @@
     scanQueued = false;
     const route = `${location.pathname}${location.search}`;
     if (route !== lastRoute) {
-      if (lastRoute && !isPostRoute(lastRoute)) rememberNonPostRoute(lastRoute);
-      if (!lastRoute && !isPostRoute(route)) rememberNonPostRoute(route);
+      observePremiumRoute(lastRoute, route);
+      if (lastRoute && !isPostRoute(lastRoute) && !isPremiumRoute(lastRoute)) rememberNonPostRoute(lastRoute);
+      if (!lastRoute && !isPostRoute(route) && !isPremiumRoute(route)) rememberNonPostRoute(route);
       lastRoute = route;
       followingAttemptedFor = '';
       setTimeout(queueScan, 120);
@@ -3830,6 +3967,7 @@
     ]) run(fn);
     run(commitHidden);
     pendingHidden = null;
+    run(updatePremiumDialogs);
     for (const fn of [
       updateFeedLayers, updateCenteredFeedTweets, updateCenteredFeedMedia, updateNavLayout,
       updateAccountPopup, updateFooter, stopAutoplay, selectFollowing, reorderHomeTabs, updateOverlayState
@@ -3871,7 +4009,8 @@
         top: Math.round(node.getBoundingClientRect().top), height: node.clientHeight,
         scrollHeight: node.scrollHeight, scrollTop: Math.round(node.scrollTop) };
     };
-    const data = { version: '1.6.1-test10', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
+    const data = { version: '1.6.1-test11', viewport: innerWidth, scanCount, errors: Object.fromEntries(scanErrors),
+      premiumDialogsDismissed: premiumDismissed, premiumRouteReturns,
       independentScroll: settings.independentScroll,
       scrollRegions: {
         page: scrollState(document.scrollingElement),
@@ -3910,6 +4049,7 @@
     installPrivacyGuards();
     installFaviconGuard();
     installBackNavigationGuard();
+    installPremiumNavigationGuard();
     installAutoplayGuard();
     applySettings();
     const observer = new MutationObserver(records => {
